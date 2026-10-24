@@ -103,7 +103,8 @@ namespace Brawler.Level
 
             if (_statsText != null)
             {
-                _statsText.text = $"DEATHS  {result.Deaths}\nLONGEST STREAK  {result.BestCombo}\nGRADED TIME  {RunRank.FormatTime(result.AdjustedSeconds)}";
+                _statsText.text = $"DEATHS  {result.Deaths}\nLONGEST STREAK  {result.BestCombo}\nRELICS  {result.Relics}/{result.RelicTotal}\n" +
+                                  $"GRADED TIME  {RunRank.FormatTime(result.AdjustedSeconds)}";
             }
 
             if (_splitsText != null)

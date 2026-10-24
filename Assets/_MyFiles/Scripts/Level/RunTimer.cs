@@ -60,6 +60,8 @@ namespace Brawler.Level
         private bool _running;
         private bool _finished;
         private int _deaths;
+        private int _relics;
+        private int _relicTotal;
         private int _shownTenths = -1;
         private float _splitUntil;
         private float _resultsAt = -1f;
@@ -75,6 +77,12 @@ namespace Brawler.Level
 
         /// <summary>Deaths so far this run.</summary>
         public int Deaths => _deaths;
+
+        /// <summary>Relics found this run.</summary>
+        public int Relics => _relics;
+
+        /// <summary>Relics hidden in the level.</summary>
+        public int RelicTotal => _relicTotal;
 
         /// <summary>True between <see cref="Begin"/> and the boss's death.</summary>
         public bool IsRunning => _running;
@@ -99,6 +107,8 @@ namespace Brawler.Level
             {
                 _splitGroup.alpha = 0f;
             }
+
+            _relicTotal = FindObjectsByType<Relic>(FindObjectsInactive.Include).Length;
 
             // Hidden behind the title card until the run begins.
             if (_clockText != null)
@@ -208,6 +218,12 @@ namespace Brawler.Level
             _splitUntil = Time.unscaledTime + _splitSeconds;
         }
 
+        /// <summary>Counts a relic the player picked up.</summary>
+        public void CollectRelic()
+        {
+            _relics = Mathf.Min(_relics + 1, Mathf.Max(_relicTotal, 1));
+        }
+
         /// <summary>Reloads the level for a fresh run, skipping the title screen.</summary>
         public static void Restart()
         {
@@ -238,7 +254,7 @@ namespace Brawler.Level
             RefreshClock();
 
             int bestCombo = _combo != null ? _combo.Best : 0;
-            float adjusted = RunRank.AdjustedSeconds(_elapsed, _deaths, bestCombo, _rules);
+            float adjusted = RunRank.AdjustedSeconds(_elapsed, _deaths, bestCombo, _relics, _rules);
             RunGrade grade = RunRank.Grade(adjusted, _rules);
 
             float previousBest = PlayerPrefs.GetFloat(BestSecondsKey, float.MaxValue);
@@ -252,7 +268,7 @@ namespace Brawler.Level
 
             PlayerPrefs.Save(); // WebGL only writes PlayerPrefs to IndexedDB on Save
 
-            _result = new RunResult(_elapsed, _deaths, bestCombo, adjusted, grade, best, isNewBest);
+            _result = new RunResult(_elapsed, _deaths, bestCombo, _relics, _relicTotal, adjusted, grade, best, isNewBest);
             _resultsAt = Time.unscaledTime + _resultsDelay;
         }
 

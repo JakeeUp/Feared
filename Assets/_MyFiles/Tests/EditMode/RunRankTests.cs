@@ -13,6 +13,7 @@ namespace Brawler.Tests
             DeathPenaltySeconds = 10f,
             ComboBonusSeconds = 1f,
             MaxComboBonusSeconds = 20f,
+            RelicBonusSeconds = 5f,
         };
 
         [TestCase(100f, RunGrade.S)]
@@ -30,39 +31,45 @@ namespace Brawler.Tests
         [Test]
         public void AdjustedSeconds_AddsDeathPenalty()
         {
-            Assert.That(RunRank.AdjustedSeconds(90f, 3, 0, Rules), Is.EqualTo(120f).Within(1e-4f));
+            Assert.That(RunRank.AdjustedSeconds(90f, 3, 0, 0, Rules), Is.EqualTo(120f).Within(1e-4f));
         }
 
         [Test]
         public void AdjustedSeconds_TakesOffStreakBonus()
         {
-            Assert.That(RunRank.AdjustedSeconds(90f, 0, 5, Rules), Is.EqualTo(85f).Within(1e-4f));
+            Assert.That(RunRank.AdjustedSeconds(90f, 0, 5, 0, Rules), Is.EqualTo(85f).Within(1e-4f));
         }
 
         [Test]
         public void AdjustedSeconds_CapsStreakBonus()
         {
-            Assert.That(RunRank.AdjustedSeconds(90f, 0, 500, Rules), Is.EqualTo(70f).Within(1e-4f));
+            Assert.That(RunRank.AdjustedSeconds(90f, 0, 500, 0, Rules), Is.EqualTo(70f).Within(1e-4f));
         }
 
         [Test]
         public void AdjustedSeconds_NeverNegative()
         {
-            Assert.That(RunRank.AdjustedSeconds(5f, 0, 50, Rules), Is.EqualTo(0f));
+            Assert.That(RunRank.AdjustedSeconds(5f, 0, 50, 0, Rules), Is.EqualTo(0f));
         }
 
         [Test]
         public void AdjustedSeconds_IgnoresNegativeCounts()
         {
-            Assert.That(RunRank.AdjustedSeconds(90f, -2, -4, Rules), Is.EqualTo(90f).Within(1e-4f));
+            Assert.That(RunRank.AdjustedSeconds(90f, -2, -4, -1, Rules), Is.EqualTo(90f).Within(1e-4f));
         }
 
         [Test]
         public void DeathsCanDropAGrade()
         {
             RankRules rules = Rules;
-            Assert.That(RunRank.Grade(RunRank.AdjustedSeconds(95f, 0, 0, rules), rules), Is.EqualTo(RunGrade.S));
-            Assert.That(RunRank.Grade(RunRank.AdjustedSeconds(95f, 1, 0, rules), rules), Is.EqualTo(RunGrade.A));
+            Assert.That(RunRank.Grade(RunRank.AdjustedSeconds(95f, 0, 0, 0, rules), rules), Is.EqualTo(RunGrade.S));
+            Assert.That(RunRank.Grade(RunRank.AdjustedSeconds(95f, 1, 0, 0, rules), rules), Is.EqualTo(RunGrade.A));
+        }
+
+        [Test]
+        public void AdjustedSeconds_TakesOffRelicBonusUncapped()
+        {
+            Assert.That(RunRank.AdjustedSeconds(90f, 0, 500, 3, Rules), Is.EqualTo(55f).Within(1e-4f));
         }
 
         [TestCase(0f, "0:00.0")]

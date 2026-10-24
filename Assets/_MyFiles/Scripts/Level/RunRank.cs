@@ -13,8 +13,8 @@ namespace Brawler.Level
     }
 
     /// <summary>
-    /// How a run is graded: every death adds time, every hit in the longest streak takes some off (capped), and the
-    /// adjusted time is compared with par. S beats par, A is within <c>AMultiplier</c> × par, B within
+    /// How a run is graded: every death adds time, every hit in the longest streak and every relic found takes some off
+    /// (the streak bonus is capped), and the adjusted time is compared with par. S beats par, A is within <c>AMultiplier</c> × par, B within
     /// <c>BMultiplier</c> × par.
     /// </summary>
     [Serializable]
@@ -38,6 +38,9 @@ namespace Brawler.Level
         [Tooltip("The streak bonus never takes off more than this.")]
         [Min(0f)] public float MaxComboBonusSeconds;
 
+        [Tooltip("Seconds taken off per relic found.")]
+        [Min(0f)] public float RelicBonusSeconds;
+
         /// <summary>Starting values; par needs tuning against real play-throughs.</summary>
         public static RankRules Default => new RankRules
         {
@@ -47,6 +50,7 @@ namespace Brawler.Level
             DeathPenaltySeconds = 10f,
             ComboBonusSeconds = 0.5f,
             MaxComboBonusSeconds = 30f,
+            RelicBonusSeconds = 10f,
         };
     }
 
@@ -69,16 +73,21 @@ namespace Brawler.Level
         public readonly float Seconds;
         public readonly int Deaths;
         public readonly int BestCombo;
+        public readonly int Relics;
+        public readonly int RelicTotal;
         public readonly float AdjustedSeconds;
         public readonly RunGrade Grade;
         public readonly float BestSeconds;
         public readonly bool IsNewBest;
 
-        public RunResult(float seconds, int deaths, int bestCombo, float adjustedSeconds, RunGrade grade, float bestSeconds, bool isNewBest)
+        public RunResult(float seconds, int deaths, int bestCombo, int relics, int relicTotal, float adjustedSeconds, RunGrade grade,
+                         float bestSeconds, bool isNewBest)
         {
             Seconds = seconds;
             Deaths = deaths;
             BestCombo = bestCombo;
+            Relics = relics;
+            RelicTotal = relicTotal;
             AdjustedSeconds = adjustedSeconds;
             Grade = grade;
             BestSeconds = bestSeconds;
@@ -89,11 +98,14 @@ namespace Brawler.Level
     /// <summary>Pure grading and time formatting for runs (no scene access, so it is unit tested directly).</summary>
     public static class RunRank
     {
-        /// <summary>Run time with the death penalty added and the (capped) streak bonus taken off. Never negative.</summary>
-        public static float AdjustedSeconds(float seconds, int deaths, int bestCombo, in RankRules rules)
+        /// <summary>
+        /// Run time with the death penalty added and the (capped) streak bonus and relic bonus taken off. Never negative.
+        /// </summary>
+        public static float AdjustedSeconds(float seconds, int deaths, int bestCombo, int relics, in RankRules rules)
         {
             float penalty = Mathf.Max(0, deaths) * rules.DeathPenaltySeconds;
             float bonus = Mathf.Min(Mathf.Max(0, bestCombo) * rules.ComboBonusSeconds, rules.MaxComboBonusSeconds);
+            bonus += Mathf.Max(0, relics) * rules.RelicBonusSeconds;
             return Mathf.Max(0f, seconds + penalty - bonus);
         }
 
