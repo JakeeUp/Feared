@@ -18,7 +18,7 @@ namespace Brawler.Enemy
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(Health))]
-    public sealed class EnemyController : MonoBehaviour, IDamageable, IKnockbackable, IInvulnerable, IFacingSource, IStaggerable, IChainTarget
+    public sealed class EnemyController : MonoBehaviour, IDamageable, IKnockbackable, IInvulnerable, IFacingSource, IStaggerable, ISwingTarget
     {
         // ============ Serialized Fields ============
 
@@ -264,6 +264,66 @@ namespace Brawler.Enemy
             _context.VerticalVelocity = flyer || delta.y > 0f
                 ? delta.y / time - 0.5f * gravity * time
                 : 2f; // grounded targets hop a little so they slide over small bumps
+            return true;
+        }
+
+        // ============ ISwingTarget ============
+
+        /// <summary>Stun length while hooked as a swing pivot: effectively "until let go".</summary>
+        private const int HoldStunFrames = 100000;
+
+        /// <summary>Stun after the player lets go without slamming.</summary>
+        private const int ReleaseStunFrames = 20;
+
+        /// <inheritdoc />
+        public bool CanBeSwungFrom => CanBeChained && _context.IsFlying;
+
+        /// <inheritdoc />
+        public void Hold(Transform source)
+        {
+            if (!CanBeChained)
+            {
+                return;
+            }
+
+            _context.WithdrawFromQueue();
+            _context.LastHit = new DamageInfo(0, Vector3.zero, HoldStunFrames, ChainPoint, source);
+            _machine.ChangeState(_context.States.Hitstun);
+            _context.Velocity = Vector3.zero;
+            _context.VerticalVelocity = 0f;
+        }
+
+        /// <inheritdoc />
+        public void Release()
+        {
+            if (_context == null || _health.IsDead)
+            {
+                return;
+            }
+
+            _context.LastHit = new DamageInfo(0, Vector3.zero, ReleaseStunFrames, ChainPoint, _context.LastHit.Source);
+            _machine.ChangeState(_context.States.Hitstun);
+        }
+
+        /// <inheritdoc />
+        public bool Slam(int damage, float speed, int stunFrames, Transform source)
+        {
+            if (_context == null || _settings == null || _health.IsDead)
+            {
+                return false;
+            }
+
+            var info = new DamageInfo(damage, Vector3.down * speed, stunFrames, ChainPoint, source);
+            if (!TryApplyDamage(info) || _health.IsDead)
+            {
+                return true; // the slam was the killing blow: it falls as a corpse
+            }
+
+            // Hitstun with flight off (like a yank): it drops, and the stun only ends once it has landed.
+            _machine.ChangeState(_context.States.Hitstun);
+            _context.FlightSuppressed = _settings.Behaviour == EnemyBehaviour.Flyer;
+            _context.Velocity = Vector3.zero;
+            _context.VerticalVelocity = -speed;
             return true;
         }
 

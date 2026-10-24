@@ -172,6 +172,9 @@ namespace Brawler.Player
         /// <summary>Heavy target the chain just hooked, read by ZipState.Enter.</summary>
         public IChainTarget PendingZipTarget { get; set; }
 
+        /// <summary>Flier the chain just hooked mid-air, swung from like a ring; read by GrappleState.Enter.</summary>
+        public ISwingTarget PendingSwingTarget { get; set; }
+
         /// <summary>World point the grapple rope starts from (about hand height).</summary>
         public Vector3 RopeOrigin => Controller.transform.position + Vector3.up * (Controller.center.y + RopeOriginOffset);
 

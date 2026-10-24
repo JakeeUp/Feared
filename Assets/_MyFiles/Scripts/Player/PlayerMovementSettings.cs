@@ -156,6 +156,9 @@ namespace Brawler.Player
         [Tooltip("Seconds before the anchor just released can be grabbed again (no hanging off one anchor forever).")]
         [SerializeField, Min(0f)] private float _grappleRegrabDelay = 0.4f;
 
+        [Tooltip("Climb speed up and down the rope while swinging: hold up to reel in, down to let out (units/s).")]
+        [SerializeField, Min(0f)] private float _swingClimbSpeed = 4f;
+
         [Header("Chain")]
         [Tooltip("Hook flight speed (units/s). The player keeps full control while it flies.")]
         [SerializeField, Min(1f)] private float _chainSpeed = 55f;
@@ -174,6 +177,21 @@ namespace Brawler.Player
 
         [Tooltip("Seconds after a throw before the chain can be thrown again. Stops yank spam.")]
         [SerializeField, Min(0f)] private float _chainCooldown = 0.45f;
+
+        [Tooltip("Damage when jumping off a flier slams it into the ground.")]
+        [SerializeField, Min(0)] private int _slamDamage = 12;
+
+        [Tooltip("Speed a slammed flier is driven down at (units/s).")]
+        [SerializeField, Min(1f)] private float _slamSpeed = 22f;
+
+        [Tooltip("Hitstun frames on a slammed flier, counted from the slam: it lands still stunned, open to a combo.")]
+        [SerializeField, Min(0)] private int _slamStunFrames = 70;
+
+        [Tooltip("Hitstop on a slam (frames).")]
+        [SerializeField, Min(0)] private int _slamHitStopFrames = 7;
+
+        [Tooltip("Screen shake on a slam.")]
+        [SerializeField, Min(0f)] private float _slamScreenShake = 0.3f;
 
         [Tooltip("Speed of a zip to a heavy target (units/s).")]
         [SerializeField, Min(1f)] private float _zipSpeed = 24f;
@@ -433,6 +451,24 @@ namespace Brawler.Player
 
         /// <summary>Seconds before a released anchor can be grabbed again.</summary>
         public float GrappleRegrabDelay => _grappleRegrabDelay;
+
+        /// <summary>Rope climb speed while swinging (units/s).</summary>
+        public float SwingClimbSpeed => _swingClimbSpeed;
+
+        /// <summary>Damage of a flier slam.</summary>
+        public int SlamDamage => _slamDamage;
+
+        /// <summary>Downward speed of a slammed flier (units/s).</summary>
+        public float SlamSpeed => _slamSpeed;
+
+        /// <summary>Hitstun frames on a slammed flier.</summary>
+        public int SlamStunFrames => _slamStunFrames;
+
+        /// <summary>Hitstop on a slam (frames).</summary>
+        public int SlamHitStopFrames => _slamHitStopFrames;
+
+        /// <summary>Screen shake on a slam.</summary>
+        public float SlamScreenShake => _slamScreenShake;
 
         private void OnValidate()
         {

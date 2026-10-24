@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Brawler.Combat;
 using UnityEngine;
 
@@ -6,7 +7,7 @@ namespace Brawler.Player
     /// <summary>
     /// Chain presentation. Draws the chain from the player's hand to the hook (flying out, taut while swinging, reeling
     /// the player in during a zip), and previews what the chain button would grab right now: a ring brightens, an enemy
-    /// gets the reticle. Reads the player state only.
+    /// gets the reticle, and rings out of reach dim. Reads the player state only.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class GrappleRope : MonoBehaviour
@@ -91,9 +92,9 @@ namespace Brawler.Player
                 return true;
             }
 
-            if (ReferenceEquals(_player.CurrentState, states.Grapple) && states.Grapple.Anchor != null)
+            if (ReferenceEquals(_player.CurrentState, states.Grapple) && states.Grapple.HasPivot)
             {
-                end = states.Grapple.Anchor.Position;
+                end = states.Grapple.Pivot;
                 return true;
             }
 
@@ -122,6 +123,7 @@ namespace Brawler.Player
                 _highlighted = null;
             }
 
+            MarkReach(context);
             if (!chainOut)
             {
                 SetHighlight(anchor);
@@ -138,6 +140,16 @@ namespace Brawler.Player
                 {
                     _reticle.position = enemy.ChainPoint;
                 }
+            }
+        }
+
+        /// <summary>Dims the rings the chain can't reach from here, so the player can read the route at a glance.</summary>
+        private static void MarkReach(PlayerContext context)
+        {
+            IReadOnlyList<GrappleAnchor> anchors = GrappleAnchor.All;
+            for (int i = 0; i < anchors.Count; i++)
+            {
+                anchors[i].InReach = ChainTargeting.InReach(context, anchors[i].Position);
             }
         }
 

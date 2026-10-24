@@ -93,6 +93,19 @@ namespace Brawler.Player
             return anchor != null || enemy != null;
         }
 
+        /// <summary>True when <paramref name="point"/> is within chain range of the player's hand (aim and line of sight aside).</summary>
+        public static bool InReach(PlayerContext context, Vector3 point)
+        {
+            if (context.Movement == null)
+            {
+                return false;
+            }
+
+            Vector3 to = point - context.RopeOrigin;
+            float range = context.Movement.GrappleRange;
+            return new Vector3(to.x, to.y, to.z * DepthWeight).sqrMagnitude <= range * range;
+        }
+
         // ============ Helpers ============
 
         private static Vector3 AimDirection(PlayerContext context)

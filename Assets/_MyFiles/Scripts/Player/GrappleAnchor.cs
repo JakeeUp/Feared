@@ -31,6 +31,9 @@ namespace Brawler.Player
 
         [SerializeField] private Color _targetColor = new Color(1f, 0.9f, 0.5f, 1f);
 
+        [Tooltip("Idle alpha is multiplied by this while the ring is out of the chain's reach.")]
+        [SerializeField, Range(0f, 1f)] private float _outOfReachAlpha = 0.3f;
+
         [Tooltip("Pulse speed while targeted (cycles/s).")]
         [SerializeField, Min(0f)] private float _pulseSpeed = 3f;
 
@@ -38,6 +41,7 @@ namespace Brawler.Player
 
         private float _blockedUntil;
         private bool _targeted;
+        private bool _inReach = true;
         private Vector3 _baseScale = Vector3.one;
 
         // ============ Properties ============
@@ -56,6 +60,13 @@ namespace Brawler.Player
         {
             get => _targeted;
             set => _targeted = value;
+        }
+
+        /// <summary>False while the player's chain can't reach it from where they are (drawn dimmer). Set by GrappleRope.</summary>
+        public bool InReach
+        {
+            get => _inReach;
+            set => _inReach = value;
         }
 
         // ============ Lifecycle ============
@@ -104,7 +115,13 @@ namespace Brawler.Player
             }
             else
             {
-                _glow.color = _idleColor;
+                Color idle = _idleColor;
+                if (!_inReach)
+                {
+                    idle.a *= _outOfReachAlpha;
+                }
+
+                _glow.color = idle;
                 _glow.transform.localScale = _baseScale;
             }
         }

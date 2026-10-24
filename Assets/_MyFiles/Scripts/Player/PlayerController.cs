@@ -256,6 +256,14 @@ namespace Brawler.Player
                 return;
             }
 
+            // In the air a flier is a ring that fights back: swing from it, jump off to slam it down.
+            if (enemy is ISwingTarget flier && flier.CanBeSwungFrom && !_context.IsGrounded)
+            {
+                _context.PendingSwingTarget = flier;
+                _machine.ChangeState(states.Grapple);
+                return;
+            }
+
             if (enemy.ChainWeight == ChainWeight.Heavy)
             {
                 _context.PendingZipTarget = enemy;
@@ -272,6 +280,15 @@ namespace Brawler.Player
                 var info = new DamageInfo(_movementSettings.ChainDamage, Vector3.zero, _movementSettings.ChainStunFrames, enemy.ChainPoint, transform);
                 Transform target = enemy is Component component ? component.transform : null;
                 _eventBus.Publish(new HitEvent(info, target, _movementSettings.ChainHitStopFrames, 0.15f));
+            }
+        }
+
+        /// <summary>Publishes a hit the player dealt outside a hitbox (the chain hook, a flier slam) for hitstop, shake and score.</summary>
+        internal void PublishHit(in DamageInfo info, Transform target, int hitStopFrames, float screenShake)
+        {
+            if (_eventBus != null)
+            {
+                _eventBus.Publish(new HitEvent(info, target, hitStopFrames, screenShake));
             }
         }
 
