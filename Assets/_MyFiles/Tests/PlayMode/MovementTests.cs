@@ -1,4 +1,5 @@
 using System.Collections;
+using Brawler.Level;
 using Brawler.Player;
 using NUnit.Framework;
 using UnityEngine;
@@ -15,6 +16,7 @@ namespace Brawler.Tests
         public IEnumerator HoldingRight_MovesTheHero()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
+            TitleScreen.SkipNext = true; // the title card holds input until a press
             yield return SceneManager.LoadSceneAsync("Cathedral");
             yield return null;
             var player = Object.FindAnyObjectByType<PlayerController>();

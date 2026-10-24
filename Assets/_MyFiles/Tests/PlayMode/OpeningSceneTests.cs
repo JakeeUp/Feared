@@ -7,13 +7,14 @@ using Brawler.Player;
 using Brawler.Presentation;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace Brawler.Tests
 {
-    public sealed class OpeningSceneTests
+    public sealed class OpeningSceneTests : InputTestFixture
     {
         [UnityTest]
         public IEnumerator OpeningRingAndFirstFight_WorkAfterCheckpointRespawn()

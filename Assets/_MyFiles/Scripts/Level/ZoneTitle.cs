@@ -5,7 +5,8 @@ namespace Brawler.Level
 {
     /// <summary>
     /// Shows a section title the first time the player walks in ("THE NAVE — Where the faithful fell"), or with
-    /// Toast Only a one-line hint at the bottom of the screen ("Grapple (E) the glowing rings").
+    /// Toast Only a one-line hint at the bottom of the screen ("Grapple (E) the glowing rings"). A section title also
+    /// records a split on the <see cref="RunTimer"/>.
     /// </summary>
     public sealed class ZoneTitle : PlayerTrigger
     {
@@ -34,6 +35,10 @@ namespace Brawler.Level
             else
             {
                 LevelBanner.Instance.ShowTitle(_title, _subtitle);
+                if (RunTimer.Instance != null)
+                {
+                    RunTimer.Instance.Split(_title);
+                }
             }
         }
     }

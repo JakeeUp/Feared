@@ -50,6 +50,7 @@ namespace Brawler.Editor
             public Transform CameraTransform;
             public CanvasGroup ScreenFade;
             public PlayerController Player;
+            public BossArena Arena;
             public readonly Dictionary<string, EnemyController> Enemies = new Dictionary<string, EnemyController>();
             public readonly Dictionary<string, Material> StonePairs = new Dictionary<string, Material>();
             public int Count;
@@ -99,6 +100,7 @@ namespace Brawler.Editor
             BuildChoir(ctx);
             BuildSanctum(ctx);
             BuildCameraZones(ctx);
+            BuildRunUi(ctx, log);
             log.AppendLine($"  * level: {ctx.Count} pieces, six rooms climbing from the nave (y 0) to the sanctum (y {TopY})");
 
             PlacePlayer(player, GroundsStart);

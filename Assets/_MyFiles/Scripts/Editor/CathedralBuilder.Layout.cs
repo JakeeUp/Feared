@@ -284,6 +284,7 @@ namespace Brawler.Editor
                 HeroSetup.SetArray(so.FindProperty("_gates"), entrance);
                 HeroSetup.SetArray(so.FindProperty("_exitBlockers"), exit);
             });
+            ctx.Arena = arena;
 
             Title(ctx, "Title_Sanctum", 170.8f, TopY, "THE SANCTUM", "It has waited for you");
             Title(ctx, "Title_End", 202f, TopY, "THE END", "Thanks for playing Feared");
