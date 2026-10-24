@@ -245,6 +245,12 @@ namespace Brawler.Presentation
 
         private static void Restore(Renderer r, Faded faded)
         {
+            // On a scene unload the renderer can be destroyed before this fader is disabled.
+            if (r == null)
+            {
+                return;
+            }
+
             r.sharedMaterials = faded.Original;
             r.SetPropertyBlock(null);
         }
