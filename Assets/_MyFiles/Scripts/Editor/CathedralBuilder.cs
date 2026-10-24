@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Brawler.Combat;
+using Brawler.Core;
 using Brawler.Enemy;
 using Brawler.Level;
 using Brawler.Player;
@@ -165,12 +166,12 @@ namespace Brawler.Editor
             log.AppendLine($"  * removed {removed} test-arena objects and the endless spawner");
         }
 
-        private static Ctx Prepare(PlayerController player, StringBuilder log)
+        private static Ctx Prepare(PlayerController player, StringBuilder log, string rootName = RootName)
         {
             var ctx = new Ctx
             {
                 Player = player,
-                Root = HeroSetup.CreateRoot(RootName).transform,
+                Root = HeroSetup.CreateRoot(rootName).transform,
                 Stone = PackSetup.BuildChurchMaterials(),
                 SpriteMaterial = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath),
                 GlowMaterial = GraphicsSettings.defaultRenderPipeline != null ? GraphicsSettings.defaultRenderPipeline.default2DMaterial : null,
@@ -190,6 +191,7 @@ namespace Brawler.Editor
             {
                 so.FindProperty("_target").objectReferenceValue = player.transform;
                 so.FindProperty("_cameraTransform").objectReferenceValue = ctx.CameraTransform;
+                so.FindProperty("_eventBus").objectReferenceValue = AssetDatabase.LoadAssetAtPath<EventBusAsset>(Root + "/Data/Core/EventBus.asset");
             });
 
             foreach (string name in new[] { "Shade", "Ghoul", "FireWorm", "Wizard", "Angel", "EvilWizard" })

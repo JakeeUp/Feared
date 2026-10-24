@@ -114,6 +114,12 @@ namespace Brawler.Enemy
         /// <summary>The target, or null.</summary>
         public Transform Target => Coordinator != null ? Coordinator.Target : null;
 
+        /// <summary>
+        /// True when the player's dread has broken the group (<see cref="EnemyCoordinator.IsBroken"/>) and this enemy is
+        /// light enough to run: light foes flee, heavies stand their ground.
+        /// </summary>
+        public bool IsBroken => Coordinator != null && Coordinator.IsBroken && Settings != null && Settings.ChainWeight == ChainWeight.Light;
+
         /// <summary>Enemy root position.</summary>
         public Vector3 Position => Owner.transform.position;
 

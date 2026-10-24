@@ -110,11 +110,28 @@ namespace Brawler.Player
         private void Arrive(PlayerContext context)
         {
             PlayerMovementSettings movement = context.Movement;
+            Land(context, movement);
             context.Velocity = new Vector3(_direction.x, 0f, _direction.z) * movement.MoveSpeed;
             context.VerticalVelocity = ArrivePop;
             if (!context.TryStartAttack())
             {
                 context.ChangeToLocomotion();
+            }
+        }
+
+        /// <summary>The zip ends boots-first in the target: the chain's damage, a short stun, and a hit for feel and dread.</summary>
+        private void Land(PlayerContext context, PlayerMovementSettings movement)
+        {
+            if (!_target.CanBeChained || !(_target is IDamageable damageable))
+            {
+                return;
+            }
+
+            var info = new DamageInfo(movement.ChainDamage, Vector3.zero, movement.ChainStunFrames, _target.ChainPoint, context.Owner.transform);
+            if (damageable.TryApplyDamage(info))
+            {
+                Transform target = _target is Component component ? component.transform : null;
+                context.Owner.PublishHit(info, target, movement.ChainHitStopFrames, 0.2f, StyleVerb.Zip);
             }
         }
     }

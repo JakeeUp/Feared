@@ -43,6 +43,10 @@ namespace Brawler.Combat
         [Tooltip("Screen shake trauma added on connect (0..1). Squared by ScreenShake for falloff.")]
         [SerializeField, Range(0f, 1f)] private float _screenShake = 0.15f;
 
+        [Header("Style")]
+        [Tooltip("What kind of move this is, for the Dread meter (repeating one verb earns less each time).")]
+        [SerializeField] private StyleVerb _styleVerb = StyleVerb.Strike;
+
         // ============ Properties ============
 
         /// <summary>Damage dealt on hit.</summary>
@@ -71,6 +75,9 @@ namespace Brawler.Combat
 
         /// <summary>Screen shake trauma (0..1).</summary>
         public float ScreenShake => _screenShake;
+
+        /// <summary>What kind of move this is, for the Dread meter.</summary>
+        public StyleVerb StyleVerb => _styleVerb;
 
         // ============ API ============
 

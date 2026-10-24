@@ -15,6 +15,7 @@ namespace Brawler.Enemy
             Knockdown = new EnemyKnockdownState();
             Dead = new EnemyDeadState();
             Air = new EnemyAirState();
+            Flee = new EnemyFleeState();
         }
 
         // ============ States ============
@@ -39,5 +40,8 @@ namespace Brawler.Enemy
 
         /// <summary>Jumping or falling.</summary>
         public EnemyAirState Air { get; }
+
+        /// <summary>Broken by the player's dread: running away, or cowering when cornered.</summary>
+        public EnemyFleeState Flee { get; }
     }
 }

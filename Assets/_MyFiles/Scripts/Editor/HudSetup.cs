@@ -147,9 +147,10 @@ namespace Brawler.Editor
             }
 
             BuildComboCounter(root, player.transform, loadout.Wallet, eventBus, font);
+            BuildDread(root, player.transform, eventBus, white, font);
             BuildAbilityBar(root, loadout, white, font, skin);
             BuildUpgradeMenu(root, player, progression, loadout, white, font, skin);
-            log.AppendLine("  * UI: health/XP/level top-left, abilities bottom-left, score top-right, hit streak middle-right, [Tab] upgrades + shop");
+            log.AppendLine("  * UI: health/XP/level top-left, abilities bottom-left, score top-right, hit streak + dread middle-right, [Tab] upgrades + shop");
         }
 
         private static void BuildPlayerHud(RectTransform canvas, Health health, PlayerProgression progression, Sprite white, Font font)
@@ -218,6 +219,45 @@ namespace Brawler.Editor
             so.FindProperty("_hitsText").objectReferenceValue = hits;
             so.FindProperty("_scoreText").objectReferenceValue = score;
             so.FindProperty("_streakGroup").objectReferenceValue = group;
+            so.ApplyModifiedProperties();
+        }
+
+        private static void BuildDread(RectTransform canvas, Transform player, EventBusAsset eventBus, Sprite white, Font font)
+        {
+            // Under the hit streak: the rank name, a bar toward the next rank, and the last verb with what it earned.
+            RectTransform root = Rect("Dread", canvas, new Vector2(1f, 0.5f), new Vector2(-36f, -40f), new Vector2(460f, 120f));
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+
+            RectTransform rankRect = Rect("Rank", root, new Vector2(1f, 1f), Vector2.zero, new Vector2(460f, 60f));
+            Font rankFont = PixelFont.Get(48);
+            Text rank = Label(rankRect, rankFont ?? font, 48, Color.white, TextAnchor.MiddleRight, string.Empty);
+            rank.fontStyle = rankFont != null ? FontStyle.Normal : FontStyle.Bold;
+
+            RectTransform track = Rect("Track", root, new Vector2(1f, 1f), new Vector2(0f, -66f), new Vector2(300f, 8f));
+            Img(track, white, new Color(0f, 0f, 0f, 0.55f));
+            RectTransform fillRect = Rect("Fill", track, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            Stretch(fillRect);
+            Image fill = Fill(fillRect, white, Color.white);
+
+            RectTransform verbRect = Rect("Verb", root, new Vector2(1f, 1f), new Vector2(0f, -80f), new Vector2(460f, 34f));
+            Text verb = Label(verbRect, PixelFont.Get(24) ?? font, 24, Color.white, TextAnchor.MiddleRight, string.Empty);
+
+            var dread = root.gameObject.AddComponent<Dread>();
+            var dreadSo = new SerializedObject(dread);
+            dreadSo.FindProperty("_eventBus").objectReferenceValue = eventBus;
+            dreadSo.FindProperty("_player").objectReferenceValue = player;
+            dreadSo.ApplyModifiedProperties();
+
+            var view = root.gameObject.AddComponent<DreadView>();
+            var so = new SerializedObject(view);
+            so.FindProperty("_dread").objectReferenceValue = dread;
+            so.FindProperty("_eventBus").objectReferenceValue = eventBus;
+            so.FindProperty("_group").objectReferenceValue = group;
+            so.FindProperty("_rankText").objectReferenceValue = rank;
+            so.FindProperty("_fill").objectReferenceValue = fill;
+            so.FindProperty("_verbText").objectReferenceValue = verb;
             so.ApplyModifiedProperties();
         }
 

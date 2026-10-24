@@ -245,7 +245,7 @@ namespace Brawler.Player
             {
                 var info = new DamageInfo(movement.SlamDamage, Vector3.down * movement.SlamSpeed, movement.SlamStunFrames, point, player);
                 Transform target = _flier is Component component ? component.transform : null;
-                context.Owner.PublishHit(info, target, movement.SlamHitStopFrames, movement.SlamScreenShake);
+                context.Owner.PublishHit(info, target, movement.SlamHitStopFrames, movement.SlamScreenShake, StyleVerb.Slam);
             }
         }
 

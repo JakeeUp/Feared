@@ -17,6 +17,7 @@ namespace Brawler.Enemy
         private readonly List<object> _queue = new List<object>(16);
         private readonly float _minInterval;
         private float _nextAttackTime = float.NegativeInfinity;
+        private float _intervalScale = 1f;
 
         // ============ Construction ============
 
@@ -36,6 +37,16 @@ namespace Brawler.Enemy
 
         /// <summary>Enemies currently attacking.</summary>
         public int AttackingCount => _tokens.Count;
+
+        /// <summary>
+        /// Multiplies the gap between attacks (at least 1). Raised as the player's dread rank climbs: frightened enemies
+        /// hesitate before stepping in.
+        /// </summary>
+        public float IntervalScale
+        {
+            get => _intervalScale;
+            set => _intervalScale = value < 1f ? 1f : value;
+        }
 
         /// <summary>Enemies waiting for a turn.</summary>
         public int QueueLength => _queue.Count;
@@ -91,7 +102,7 @@ namespace Brawler.Enemy
             }
 
             _queue.Remove(enemy);
-            _nextAttackTime = now + _minInterval;
+            _nextAttackTime = now + _minInterval * _intervalScale;
             return true;
         }
 

@@ -23,6 +23,9 @@ namespace Brawler.Combat
         /// <summary>Screen shake trauma to add, 0..1 (from <see cref="AttackData.ScreenShake"/>).</summary>
         public readonly float ScreenShake;
 
+        /// <summary>What kind of move landed the hit (scored by the Dread meter).</summary>
+        public readonly StyleVerb Verb;
+
         // ============ Construction ============
 
         /// <summary>Creates a hit event.</summary>
@@ -30,8 +33,10 @@ namespace Brawler.Combat
         /// <param name="target">Hit target root.</param>
         /// <param name="hitStopFrames">Hitstop frames.</param>
         /// <param name="screenShake">Shake trauma 0..1.</param>
-        public HitEvent(in DamageInfo damage, Transform target, int hitStopFrames, float screenShake)
+        /// <param name="verb">What kind of move landed it.</param>
+        public HitEvent(in DamageInfo damage, Transform target, int hitStopFrames, float screenShake, StyleVerb verb = StyleVerb.Strike)
         {
+            Verb = verb;
             Damage = damage;
             Target = target;
             HitStopFrames = hitStopFrames;

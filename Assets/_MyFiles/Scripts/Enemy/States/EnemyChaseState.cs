@@ -50,6 +50,12 @@ namespace Brawler.Enemy
                 return;
             }
 
+            if (context.IsBroken)
+            {
+                context.Machine.ChangeState(context.States.Flee);
+                return;
+            }
+
             if (context.IsFlying)
             {
                 TickFlyer(context, toTarget, deltaTime);

@@ -26,3 +26,4 @@ MonoBehaviour:
   _lungeSpeed: 2.5
   _hitStopFrames: 9
   _screenShake: 0.5
+  _styleVerb: 1

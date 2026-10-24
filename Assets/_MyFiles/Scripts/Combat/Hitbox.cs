@@ -143,7 +143,7 @@ namespace Brawler.Combat
 
                 if (_eventBus != null)
                 {
-                    _eventBus.Publish(new HitEvent(info, hurtbox.OwnerRoot, _attack.HitStopFrames, _attack.ScreenShake));
+                    _eventBus.Publish(new HitEvent(info, hurtbox.OwnerRoot, _attack.HitStopFrames, _attack.ScreenShake, _attack.StyleVerb));
                 }
             }
 

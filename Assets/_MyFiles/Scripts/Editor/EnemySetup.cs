@@ -328,6 +328,7 @@ namespace Brawler.Editor
             {
                 so.FindProperty("_target").objectReferenceValue = player.transform;
                 so.FindProperty("_cameraTransform").objectReferenceValue = cameraTransform;
+                so.FindProperty("_eventBus").objectReferenceValue = AssetDatabase.LoadAssetAtPath<EventBusAsset>(EventBusPath);
             });
 
             var points = new List<Object>();

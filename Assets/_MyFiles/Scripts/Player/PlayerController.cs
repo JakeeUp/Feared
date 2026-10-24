@@ -279,16 +279,16 @@ namespace Brawler.Player
             {
                 var info = new DamageInfo(_movementSettings.ChainDamage, Vector3.zero, _movementSettings.ChainStunFrames, enemy.ChainPoint, transform);
                 Transform target = enemy is Component component ? component.transform : null;
-                _eventBus.Publish(new HitEvent(info, target, _movementSettings.ChainHitStopFrames, 0.15f));
+                _eventBus.Publish(new HitEvent(info, target, _movementSettings.ChainHitStopFrames, 0.15f, StyleVerb.Yank));
             }
         }
 
-        /// <summary>Publishes a hit the player dealt outside a hitbox (the chain hook, a flier slam) for hitstop, shake and score.</summary>
-        internal void PublishHit(in DamageInfo info, Transform target, int hitStopFrames, float screenShake)
+        /// <summary>Publishes a hit the player dealt outside a hitbox (a flier slam, a zip landing) for hitstop, shake, score and dread.</summary>
+        internal void PublishHit(in DamageInfo info, Transform target, int hitStopFrames, float screenShake, StyleVerb verb)
         {
             if (_eventBus != null)
             {
-                _eventBus.Publish(new HitEvent(info, target, hitStopFrames, screenShake));
+                _eventBus.Publish(new HitEvent(info, target, hitStopFrames, screenShake, verb));
             }
         }
 

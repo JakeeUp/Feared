@@ -111,6 +111,10 @@ namespace Brawler.Enemy
                 _shownFlinch = states.Hitstun.EntryCount;
                 Play(_hurt != null ? _hurt : _idle, newHit);
             }
+            else if (ReferenceEquals(state, states.Flee))
+            {
+                Play(states.Flee.IsCowering ? Or(_hurt, _idle) : _run);
+            }
             else if (ReferenceEquals(state, states.Chase) && context.Velocity.sqrMagnitude > 0.05f)
             {
                 Play(_run);
