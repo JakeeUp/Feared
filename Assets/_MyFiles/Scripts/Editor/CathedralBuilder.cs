@@ -23,6 +23,14 @@ namespace Brawler.Editor
         private const string LevelGenerated = "Assets/_ThirdParty/_Generated/Level";
         private const string SpriteMaterialPath = Root + "/Art/Materials/M_SpriteAlphaClip.mat";
         private const string RootName = "Cathedral";
+        private const string RelicMaterialPath = Root + "/Art/Materials/M_Relic.mat";
+
+        /// <summary>
+        /// How far below a ring a relic hangs: the rope fully climbed (min length 1.6) plus hand-to-body (0.3).
+        /// </summary>
+        private const float RelicDrop = 1.9f;
+
+        private static readonly Color RelicColor = new Color(2.6f, 1.7f, 0.5f, 1f); // HDR gold: glows through bloom
 
         private static readonly string[] TestArenaOnly =
         {
@@ -367,6 +375,34 @@ namespace Brawler.Editor
 
             Chandelier(ctx, go.transform, go.transform.position);
             ctx.Count++;
+        }
+
+        /// <summary>
+        /// A relic hanging under the ring at (<paramref name="ringX"/>, <paramref name="ringY"/>), where the player's body
+        /// ends up when hanging from it with the chain climbed all the way in: the reward for learning to climb the rope.
+        /// </summary>
+        private static void Relic(Ctx ctx, string name, float ringX, float ringY, float z = 0f)
+        {
+            var relic = Volume<Brawler.Level.Relic>(ctx, name, new Vector3(ringX, ringY - RelicDrop, z), new Vector3(0.9f, 0.9f, 1.6f));
+
+            var visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            visual.name = "Gem";
+            Object.DestroyImmediate(visual.GetComponent<Collider>());
+            visual.transform.SetParent(relic.transform, false);
+            visual.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+            visual.transform.localScale = Vector3.one * 0.28f;
+            var renderer = visual.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = EnemySetup.EnsureUnlitMaterial(RelicMaterialPath, RelicColor);
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            var light = new GameObject("Light").AddComponent<Light>();
+            light.transform.SetParent(relic.transform, false);
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.78f, 0.35f);
+            light.range = 2.5f;
+            light.intensity = 1.5f;
+
+            EnemySetup.Set(relic, so => so.FindProperty("_visual").objectReferenceValue = visual.transform);
         }
 
         private static Encounter Fight(Ctx ctx, string name, Vector3 center, Vector3 size, (string Enemy, float X, float Y, float Z)[][] waves,

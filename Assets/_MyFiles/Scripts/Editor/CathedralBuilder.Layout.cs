@@ -89,9 +89,10 @@ namespace Brawler.Editor
             Checkpoint(ctx, "CP_0_Start", Start.x, 0f);
             Title(ctx, "Title_Nave", 3.5f, 0f, "THE NAVE", "Attack {Attack} - press again to chain strikes");
             Title(ctx, "Hint_Jump", 6.5f, 0f, "Jump {Jump} over the step and gap", string.Empty, toast: true);
-            Title(ctx, "Hint_Grapple_Nave", 12.5f, 0f, "Optional: {Grapple} the glowing ring; hold {Move} to swing, {Jump} to release", string.Empty, toast: true);
+            Title(ctx, "Hint_Grapple_Nave", 12.5f, 0f, "Optional: {Grapple} the glowing ring, hold up to climb the chain, {Jump} to let go", string.Empty, toast: true);
+            Relic(ctx, "Relic_Nave", 15.5f, 3.2f);
             Title(ctx, "Hint_Attack", 18.5f, 0f, "Attack {Attack} three times to finish a combo", string.Empty, toast: true);
-            Title(ctx, "Hint_Yank", 24f, 0f, "{Grapple} an enemy: pull light foes close, zip to heavy foes", string.Empty, toast: true);
+            Title(ctx, "Hint_Yank", 24f, 0f, "{Grapple} an enemy to yank it onto your blade", string.Empty, toast: true);
 
             // Red seals behind the pit and before the grand stair: clear the room to move on.
             GameObject naveWest = Gate(ctx, "Nave_Seal_West", 19.4f, 0f, Wide);
@@ -175,6 +176,7 @@ namespace Brawler.Editor
             Checkpoint(ctx, "CP_2_Tower", 79.5f, GalleryY);
             Title(ctx, "Title_Tower", 80.2f, GalleryY, "THE STAIR TOWER", "Up, and up");
             Title(ctx, "Hint_Depth", 91.6f, GalleryY + TowerStep, "The stair turns: step toward the camera with {Move}", string.Empty, toast: true);
+            Title(ctx, "Hint_Slam", 81.5f, GalleryY + TowerStep * 2f, "In the air, {Grapple} a flier to swing from it - {Jump} off to slam it down", string.Empty, toast: true);
 
             Fight(ctx, "Tower_Angels", new Vector3(80f, GalleryY + TowerStep * 2f + 1.5f, 0f), new Vector3(3f, 3f, 4f), new[]
             {
@@ -198,6 +200,7 @@ namespace Brawler.Editor
             Floor(ctx, "Belfry_Beam_1", 106f, 110f, TopY, Narrow, TopY - 1f);
             Anchor(ctx, "Ring_2", 114f, TopY + 3.6f);
             Anchor(ctx, "Ring_3", 120.5f, TopY + 3.6f);
+            Relic(ctx, "Relic_Belfry", 120.5f, TopY + 3.6f);
             Floor(ctx, "Belfry_Beam_2", 124f, 127f, TopY, Narrow, TopY - 1f);
             Anchor(ctx, "Ring_4", 130f, TopY + 4.2f);
             Floor(ctx, "Belfry_Floor_B", 133f, 137f, TopY, Narrow, TopY - 1f);
@@ -227,6 +230,7 @@ namespace Brawler.Editor
             GameObject west = Gate(ctx, "Choir_Gate_West", 137f, TopY, Wide);
             GameObject east = Gate(ctx, "Choir_Gate_East", 167f, TopY, Wide);
             Title(ctx, "Title_Choir", 138.5f, TopY, "THE CHOIR LOFT", "None leave until the hymn ends");
+            Title(ctx, "Hint_Zip", 140f, TopY, "Heavy foes don't budge: {Grapple} one to zip to it", string.Empty, toast: true);
 
             // Balconies along the back wall with stairs down at their inner ends: the casters shoot from up there.
             Box(ctx, "Choir_Balcony_West", 140.5f, 147f, TopY, TopY + 2.4f, 1f, Wide.Back);
@@ -271,6 +275,7 @@ namespace Brawler.Editor
             // High: the bottom of the swing stays above the shadow dash and off the floor.
             Anchor(ctx, "Ring_Sanctum_1", 179f, TopY + 6.4f);
             Anchor(ctx, "Ring_Sanctum_2", 186f, TopY + 6.8f);
+            Relic(ctx, "Relic_Sanctum", 186f, TopY + 6.8f);
             Anchor(ctx, "Ring_Sanctum_3", 193f, TopY + 6.4f);
 
             BossController boss = PlaceBoss(ctx, new Vector3(193f, TopY + 0.15f, 0f));
