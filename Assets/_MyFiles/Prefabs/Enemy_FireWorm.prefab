@@ -217,6 +217,10 @@ MonoBehaviour:
   _facingSource: {fileID: 4175425733321681008}
   _matchCameraPitch: 1
   _pitchFollow: 0.5
+  _depthTurn: 1
+  _maxTurnAngle: 35
+  _fullTurnSpeed: 3
+  _turnRate: 12
 --- !u!114 &1730114084551970973
 MonoBehaviour:
   m_ObjectHideFlags: 0
