@@ -50,6 +50,19 @@ namespace Brawler.Editor
             EditorApplication.isPlaying = true;
         }
 
+        /// <summary>Headless: rebuilds the Proving Grounds test level from the current Cathedral.</summary>
+        public static void BuildProvingGrounds()
+        {
+            Batch(CathedralBuilder.BuildProvingGrounds);
+        }
+
+        /// <summary>Opens the Proving Grounds and enters Play Mode (not batch mode), like <see cref="PlayCathedral"/>.</summary>
+        public static void PlayProvingGrounds()
+        {
+            EditorSceneManager.OpenScene("Assets/_MyFiles/Scenes/ProvingGrounds.unity");
+            EditorApplication.isPlaying = true;
+        }
+
         public static void CaptureShots()
         {
             Batch(() =>
