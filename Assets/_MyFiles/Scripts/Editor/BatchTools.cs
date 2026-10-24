@@ -40,6 +40,16 @@ namespace Brawler.Editor
             });
         }
 
+        /// <summary>
+        /// Opens the Cathedral and enters Play Mode, for looking at the running game from the command line:
+        /// <c>Unity.exe -projectPath . -executeMethod Brawler.Editor.BatchTools.PlayCathedral</c> (not batch mode).
+        /// </summary>
+        public static void PlayCathedral()
+        {
+            EditorSceneManager.OpenScene(ScenePath);
+            EditorApplication.isPlaying = true;
+        }
+
         public static void CaptureShots()
         {
             Batch(() =>
