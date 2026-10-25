@@ -199,7 +199,7 @@ namespace Brawler.Editor
             // Full-screen container: the score sits top-right, the hit streak middle-right so they never overlap.
             RectTransform root = Rect("ComboCounter", canvas, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             Stretch(root);
-            Text score = Label(Rect("Score", root, new Vector2(1f, 1f), new Vector2(-36f, -28f), new Vector2(460f, 40f)), PixelFont.Get(30) ?? font, 30, Color.white, TextAnchor.MiddleRight, "SCORE  0");
+            Text score = Label(Rect("Score", root, new Vector2(1f, 1f), new Vector2(-36f, -28f), new Vector2(460f, 40f)), font, 30, Color.white, TextAnchor.MiddleRight, "SCORE  0");
 
             RectTransform streak = Rect("Streak", root, new Vector2(1f, 0.5f), new Vector2(-36f, 80f), new Vector2(460f, 100f));
             var group = streak.gameObject.AddComponent<CanvasGroup>();
@@ -207,9 +207,8 @@ namespace Brawler.Editor
             group.blocksRaycasts = false;
             RectTransform hitsRect = Rect("Hits", streak, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(460f, 100f));
             hitsRect.pivot = new Vector2(1f, 0.5f); // punch scales from the right edge
-            Font hitsFont = PixelFont.Get(72);
-            Text hits = Label(hitsRect, hitsFont ?? font, 72, AccentColor, TextAnchor.MiddleRight, "0 HITS");
-            hits.fontStyle = hitsFont != null ? FontStyle.Normal : FontStyle.Bold;
+            Text hits = Label(hitsRect, font, 72, AccentColor, TextAnchor.MiddleRight, "0 HITS");
+            hits.fontStyle = FontStyle.Bold;
 
             var component = root.gameObject.AddComponent<ComboCounter>();
             var so = new SerializedObject(component);
@@ -231,9 +230,8 @@ namespace Brawler.Editor
             group.blocksRaycasts = false;
 
             RectTransform rankRect = Rect("Rank", root, new Vector2(1f, 1f), Vector2.zero, new Vector2(460f, 60f));
-            Font rankFont = PixelFont.Get(48);
-            Text rank = Label(rankRect, rankFont ?? font, 48, Color.white, TextAnchor.MiddleRight, string.Empty);
-            rank.fontStyle = rankFont != null ? FontStyle.Normal : FontStyle.Bold;
+            Text rank = Label(rankRect, font, 48, Color.white, TextAnchor.MiddleRight, string.Empty);
+            rank.fontStyle = FontStyle.Bold;
 
             RectTransform track = Rect("Track", root, new Vector2(1f, 1f), new Vector2(0f, -66f), new Vector2(300f, 8f));
             Img(track, white, new Color(0f, 0f, 0f, 0.55f));
@@ -242,7 +240,7 @@ namespace Brawler.Editor
             Image fill = Fill(fillRect, white, Color.white);
 
             RectTransform verbRect = Rect("Verb", root, new Vector2(1f, 1f), new Vector2(0f, -80f), new Vector2(460f, 34f));
-            Text verb = Label(verbRect, PixelFont.Get(24) ?? font, 24, Color.white, TextAnchor.MiddleRight, string.Empty);
+            Text verb = Label(verbRect, font, 24, Color.white, TextAnchor.MiddleRight, string.Empty);
 
             var dread = root.gameObject.AddComponent<Dread>();
             var dreadSo = new SerializedObject(dread);
