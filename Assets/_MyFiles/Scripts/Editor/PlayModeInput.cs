@@ -58,6 +58,14 @@ namespace Brawler.Editor
         private static void OnPlayModeChanged(PlayModeStateChange state)
         {
             _lines = 0;
+
+            // Play mode stopped mid-freeze (hitstop, pause) can leave timeScale at 0, and the editor saves it into
+            // ProjectSettings/TimeManager.asset: every later play session then starts frozen.
+            if (state == PlayModeStateChange.EnteredEditMode && Time.timeScale != 1f)
+            {
+                Time.timeScale = 1f;
+            }
+
             if (state == PlayModeStateChange.EnteredPlayMode)
             {
                 // Twice: other panels (Version Control) take focus a frame or two after play starts.
