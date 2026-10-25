@@ -35,6 +35,13 @@ namespace Brawler.Combat
         /// <summary>The meter (value, rank, progress, peak).</summary>
         public DreadMeter Meter => _meter ??= new DreadMeter(_rules);
 
+        /// <summary>Stops the meter draining while true (see <see cref="DreadMeter.HoldDecay"/>).</summary>
+        public bool HoldDecay
+        {
+            get => Meter.HoldDecay;
+            set => Meter.HoldDecay = value;
+        }
+
         /// <summary>The last verb that scored, and when (scaled time), for the HUD.</summary>
         public StyleVerb LastVerb { get; private set; }
 

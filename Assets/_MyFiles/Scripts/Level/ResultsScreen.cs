@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Brawler.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -126,7 +127,7 @@ namespace Brawler.Level
             _open = true;
             _panel.SetActive(true);
             Time.timeScale = 0f;
-            GameplayLock.Set(_disableWhileOpen, false);
+            GameplayLock.Acquire(this, _disableWhileOpen);
 
             if (EventSystem.current != null && _againButton != null)
             {
@@ -149,7 +150,7 @@ namespace Brawler.Level
             }
 
             Time.timeScale = 1f;
-            GameplayLock.Set(_disableWhileOpen, true);
+            GameplayLock.Release(this);
         }
     }
 }

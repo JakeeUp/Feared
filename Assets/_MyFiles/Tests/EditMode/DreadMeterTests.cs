@@ -20,6 +20,22 @@ namespace Brawler.Tests
         };
 
         [Test]
+        public void HoldDecay_StopsTheDrain_AndThePauseStartsOverWhenReleased()
+        {
+            var meter = new DreadMeter(Rules);
+            meter.Add(25f, 0f);
+            meter.HoldDecay = true;
+            meter.Tick(10f, 10f);
+            Assert.That(meter.Value, Is.EqualTo(25f));
+
+            meter.HoldDecay = false;
+            meter.Tick(10.5f, 0.5f); // still inside the 1 s pause, counted from the end of the hold
+            Assert.That(meter.Value, Is.EqualTo(25f));
+            meter.Tick(11.5f, 1f);
+            Assert.That(meter.Value, Is.LessThan(25f));
+        }
+
+        [Test]
         public void RepeatingAVerb_EarnsLessEachTime()
         {
             var meter = new DreadMeter(Rules);

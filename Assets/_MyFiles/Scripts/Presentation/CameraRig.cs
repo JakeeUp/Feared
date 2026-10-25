@@ -17,6 +17,10 @@ namespace Brawler.Presentation
         [SerializeField, HideInInspector] private CinemachineCamera _defaultCamera;
 
         private CinemachineCamera _framingCamera;
+        private CinemachineCamera _focusCamera;
+
+        /// <summary>Priority of the <see cref="PushFocus"/> camera: above zone and framing cameras.</summary>
+        public const int FocusPriority = 20;
 
         public Camera Camera => _camera;
         public event Action BeforeSnap;
@@ -109,6 +113,48 @@ namespace Brawler.Presentation
             _framingCamera.Priority = 10;
             _framingCamera.Prioritize();
         }
+
+        /// <summary>
+        /// Frames <paramref name="anchor"/> instead of the player (a battle stage), from the usual angle pulled back by
+        /// <paramref name="extraDistance"/>, blending over from whatever camera is live. Pushing again re-aims it.
+        /// </summary>
+        public void PushFocus(Transform anchor, float extraDistance, Vector3 extraOffset = default)
+        {
+            if (anchor == null)
+            {
+                return;
+            }
+
+            if (_focusCamera == null)
+            {
+                _focusCamera = CreateCamera(transform, "Focus Camera", extraDistance, extraOffset);
+            }
+
+            ConfigureCamera(_focusCamera, extraDistance, extraOffset);
+            _focusCamera.Follow = anchor;
+            _focusCamera.PreviousStateIsValid = false;
+            CenterCamera(_focusCamera);
+            _focusCamera.Priority = FocusPriority;
+            _focusCamera.Prioritize();
+        }
+
+        /// <summary>Hands the view back to the player's cameras after <see cref="PushFocus"/>.</summary>
+        public void PopFocus()
+        {
+            if (_focusCamera == null)
+            {
+                return;
+            }
+
+            _focusCamera.Priority = -1;
+            _focusCamera.Prioritize();
+        }
+
+        /// <summary>True while a <see cref="PushFocus"/> camera is live.</summary>
+        public bool HasFocus => _focusCamera != null && _focusCamera.Priority.Value >= FocusPriority;
+
+        /// <summary>The <see cref="PushFocus"/> camera, or null before the first push (tests, debugging).</summary>
+        public CinemachineCamera FocusCamera => _focusCamera;
 
         [ContextMenu("Apply Settings")]
         public void ApplySettings()

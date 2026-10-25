@@ -1,4 +1,5 @@
 using System;
+using Brawler.Core;
 using Brawler.Presentation;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -116,7 +117,7 @@ namespace Brawler.Level
             _open = true;
             _panel.SetActive(true);
             Time.timeScale = 0f;
-            GameplayLock.Set(_disableWhileOpen, false);
+            GameplayLock.Acquire(this, _disableWhileOpen);
             if (_controlsText != null)
             {
                 _controlsText.text = ControlHints.Format(_controlsTemplate);
@@ -144,7 +145,7 @@ namespace Brawler.Level
 
             PlayerPrefs.Save();
             Time.timeScale = 1f;
-            GameplayLock.Set(_disableWhileOpen, true);
+            GameplayLock.Release(this);
         }
 
         // ============ Helpers ============

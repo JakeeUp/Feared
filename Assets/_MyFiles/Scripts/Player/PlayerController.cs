@@ -57,6 +57,7 @@ namespace Brawler.Player
         private Action<BufferedCommand> _onCommandPressed;
         private Vector3 _spawnPosition;
         private bool _respawnPending;
+        private bool _suspended;
 
         // ============ Properties ============
 
@@ -84,6 +85,9 @@ namespace Brawler.Player
 
         /// <summary>The player's blackboard (read-only use by presentation, e.g. PlayerAnimationDriver). Null before Awake.</summary>
         public PlayerContext Context => _context;
+
+        /// <summary>True while something else (a battle) is driving the hero: no input, no movement, no field damage.</summary>
+        public bool IsSuspended => _suspended;
 
         // ============ Lifecycle ============
 
@@ -132,20 +136,9 @@ namespace Brawler.Player
                 _inputReader.CommandPressed -= _onCommandPressed;
             }
 
-            if (_context == null)
+            if (_context != null)
             {
-                return;
-            }
-
-            // Back to Idle so re-enabling never resumes a stale dash (i-frames) or attack (live hitbox).
-            _context.ComboTracker.Reset();
-            _machine.ChangeState(_context.States.Idle);
-            _context.IsInvulnerable = false;
-            _context.Buffer.Clear();
-
-            if (_hitbox != null)
-            {
-                _hitbox.EndAttack();
+                Settle();
             }
         }
 
@@ -156,6 +149,11 @@ namespace Brawler.Player
                 Respawn();
             }
 
+            if (_suspended)
+            {
+                return;
+            }
+
             // Wiring: publish scaled time to the context, then tick. dt == 0 during hitstop -> states freeze.
             _context.Time = Time.time;
             UpdateChain(Time.deltaTime);
@@ -164,6 +162,11 @@ namespace Brawler.Player
 
         private void FixedUpdate()
         {
+            if (_suspended)
+            {
+                return;
+            }
+
             // Wiring: frame timelines (attack/dash/hitstun) advance here via each state's FrameClock.
             _context.Time = Time.time;
             _machine.FixedTick(Time.fixedDeltaTime);
@@ -173,6 +176,11 @@ namespace Brawler.Player
 
         private void OnCommandPressed(BufferedCommand command)
         {
+            if (_suspended)
+            {
+                return;
+            }
+
             // Scaled time: it stops during hitstop, so presses made in the freeze are still fresh afterwards.
             _context.Buffer.EnqueueLatest(command, Time.time);
         }
@@ -190,7 +198,7 @@ namespace Brawler.Player
                 return false;
             }
 
-            if (IsInvulnerable)
+            if (IsInvulnerable || _suspended)
             {
                 return false;
             }
@@ -213,6 +221,53 @@ namespace Brawler.Player
             }
 
             return true;
+        }
+
+        // ============ Suspend ============
+
+        /// <summary>
+        /// Hands the hero to something else (a battle): back to Idle with no momentum, chain or buffered presses, and
+        /// no input, movement or field damage until <see cref="Resume"/>. The component stays enabled, so it keeps its
+        /// event subscriptions and nothing else mistakes it for gone.
+        /// </summary>
+        public void Suspend()
+        {
+            if (_suspended || _context == null)
+            {
+                return;
+            }
+
+            _suspended = true;
+            Settle();
+            _context.Velocity = Vector3.zero;
+            _context.VerticalVelocity = 0f;
+        }
+
+        /// <summary>Gives control back after <see cref="Suspend"/>, from Idle with an empty input buffer.</summary>
+        public void Resume()
+        {
+            if (!_suspended)
+            {
+                return;
+            }
+
+            _suspended = false;
+            _context.Buffer.Clear();
+        }
+
+        /// <summary>Back to Idle so nothing resumes a stale dash (i-frames), attack (live hitbox) or chain.</summary>
+        private void Settle()
+        {
+            _context.Chain.Cancel();
+            _context.ComboTracker.Reset();
+            _machine.ChangeState(_context.States.Idle);
+            _context.IsInvulnerable = false;
+            _context.Buffer.Clear();
+
+            if (_hitbox != null)
+            {
+                _hitbox.EndAttack();
+            }
         }
 
         // ============ Chain ============

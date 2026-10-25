@@ -92,6 +92,12 @@ namespace Brawler.Combat
         /// <summary>Highest rank reached since the last <see cref="Reset"/>.</summary>
         public int PeakRank { get; private set; }
 
+        /// <summary>
+        /// While true the meter doesn't drain (a battle: turns take time the player isn't wasting), and the pause before
+        /// draining starts over when it is cleared.
+        /// </summary>
+        public bool HoldDecay { get; set; }
+
         /// <summary>The top rank.</summary>
         public int MaxRank => _rules.RankThresholds != null ? _rules.RankThresholds.Length : 0;
 
@@ -136,6 +142,12 @@ namespace Brawler.Combat
         /// <summary>Drains dread once the pause after the last gain has passed.</summary>
         public void Tick(float now, float deltaTime)
         {
+            if (HoldDecay)
+            {
+                _lastGainTime = Mathf.Max(_lastGainTime, now);
+                return;
+            }
+
             if (Value <= 0f || deltaTime <= 0f || now - _lastGainTime < _rules.DecayDelay)
             {
                 return;

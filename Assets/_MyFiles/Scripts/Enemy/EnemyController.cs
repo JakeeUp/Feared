@@ -51,6 +51,7 @@ namespace Brawler.Enemy
         private EnemyContext _context;
         private Vector3 _lastChainPoint;
         private StateMachine<EnemyContext> _machine;
+        private bool _suspended;
 
         // ============ Events & Properties ============
 
@@ -71,6 +72,12 @@ namespace Brawler.Enemy
 
         /// <summary>Hit points.</summary>
         public Health Health => _health;
+
+        /// <summary>
+        /// True while something else (a battle) is driving this enemy: it stands idle, takes no field hits and can't be
+        /// chained, but stays enabled and registered with its coordinator and encounter.
+        /// </summary>
+        public bool IsSuspended => _suspended;
 
         // ============ Lifecycle ============
 
@@ -129,12 +136,22 @@ namespace Brawler.Enemy
 
         private void Update()
         {
+            if (_suspended)
+            {
+                return;
+            }
+
             _context.Time = Time.time;
             _machine.Tick(Time.deltaTime);
         }
 
         private void FixedUpdate()
         {
+            if (_suspended)
+            {
+                return;
+            }
+
             _context.Time = Time.time;
             _machine.FixedTick(Time.fixedDeltaTime);
         }
@@ -163,11 +180,59 @@ namespace Brawler.Enemy
             }
 
             _health.ResetToMax();
+            _suspended = false;
             _context.Velocity = Vector3.zero;
             _context.VerticalVelocity = 0f;
             _context.IsInvulnerable = false;
             _context.NextAttackTime = Time.time + (_settings != null ? _settings.AttackCooldown : 0f);
             _machine.ChangeState(_context.States.Idle);
+        }
+
+        /// <summary>Freezes the enemy in Idle for a battle: out of the attack queue, hitbox off, no momentum.</summary>
+        public void Suspend()
+        {
+            if (_suspended || _context == null)
+            {
+                return;
+            }
+
+            _suspended = true;
+            _context.WithdrawFromQueue();
+            if (_hitbox != null)
+            {
+                _hitbox.EndAttack();
+            }
+
+            _context.Velocity = Vector3.zero;
+            _context.VerticalVelocity = 0f;
+            if (!_health.IsDead)
+            {
+                _machine.ChangeState(_context.States.Idle);
+            }
+        }
+
+        /// <summary>Lets the enemy fight on the field again after <see cref="Suspend"/>, with a fresh attack cooldown.</summary>
+        public void Resume()
+        {
+            if (!_suspended)
+            {
+                return;
+            }
+
+            _suspended = false;
+            _context.NextAttackTime = Time.time + (_settings != null ? _settings.AttackCooldown : 0f);
+        }
+
+        /// <summary>Moves the enemy straight to <paramref name="position"/> (a battle stage), facing <paramref name="facingSign"/>.</summary>
+        public void Teleport(Vector3 position, int facingSign)
+        {
+            // CharacterController overrides transform writes while enabled.
+            _characterController.enabled = false;
+            transform.position = position;
+            _characterController.enabled = true;
+            _context.Velocity = Vector3.zero;
+            _context.VerticalVelocity = 0f;
+            _context.FacingSign = facingSign >= 0 ? 1 : -1;
         }
 
         /// <summary>Removes the enemy from play (the spawner may recycle it).</summary>
@@ -182,7 +247,7 @@ namespace Brawler.Enemy
         /// <inheritdoc />
         public bool TryApplyDamage(in DamageInfo info)
         {
-            if (_context == null || IsInvulnerable || _health.IsDead)
+            if (_context == null || IsInvulnerable || _suspended || _health.IsDead)
             {
                 return false;
             }
@@ -228,7 +293,7 @@ namespace Brawler.Enemy
         }
 
         /// <inheritdoc />
-        public bool CanBeChained => this != null && _context != null && isActiveAndEnabled && !_health.IsDead && !IsInvulnerable;
+        public bool CanBeChained => this != null && _context != null && isActiveAndEnabled && !_suspended && !_health.IsDead && !IsInvulnerable;
 
         /// <summary>
         /// Chain yank: the hook's damage, a stun, and a drag that stops at <paramref name="destination"/> (the speed is
@@ -296,7 +361,7 @@ namespace Brawler.Enemy
         /// <inheritdoc />
         public void Release()
         {
-            if (_context == null || _health.IsDead)
+            if (_context == null || _suspended || _health.IsDead)
             {
                 return;
             }
@@ -308,7 +373,7 @@ namespace Brawler.Enemy
         /// <inheritdoc />
         public bool Slam(int damage, float speed, int stunFrames, Transform source)
         {
-            if (_context == null || _settings == null || _health.IsDead)
+            if (_context == null || _settings == null || _suspended || _health.IsDead)
             {
                 return false;
             }
@@ -332,7 +397,7 @@ namespace Brawler.Enemy
         /// <summary>Parried: drop the swing, get shoved back away from the target and reel for <paramref name="frames"/>.</summary>
         public void Stagger(int frames)
         {
-            if (_context == null || _health.IsDead)
+            if (_context == null || _suspended || _health.IsDead)
             {
                 return;
             }
@@ -353,7 +418,7 @@ namespace Brawler.Enemy
         /// <inheritdoc />
         public void ApplyKnockback(Vector3 velocity)
         {
-            if (_context == null || _settings == null)
+            if (_context == null || _settings == null || _suspended)
             {
                 return;
             }

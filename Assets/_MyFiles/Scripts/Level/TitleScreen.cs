@@ -1,3 +1,4 @@
+using Brawler.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -69,8 +70,13 @@ namespace Brawler.Level
             _showing = true;
             _shownAt = Time.unscaledTime;
             SetVisible(true);
-            GameplayLock.Set(_disableWhileShowing, false);
+            GameplayLock.Acquire(this, _disableWhileShowing);
             SetHidden(true);
+        }
+
+        private void OnDisable()
+        {
+            GameplayLock.Release(this); // never strand the player's input behind a card that is gone
         }
 
         private void Update()
@@ -110,7 +116,7 @@ namespace Brawler.Level
             }
 
             _showing = false;
-            GameplayLock.Set(_disableWhileShowing, true);
+            GameplayLock.Release(this);
             SetHidden(false);
             if (_group != null)
             {

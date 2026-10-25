@@ -116,6 +116,28 @@ namespace Brawler.Tests
         }
 
         [Test]
+        public void PushFocus_FramesTheAnchorAboveEveryOtherCamera_AndPopFocusHandsBack()
+        {
+            var anchor = Create("Stage").transform;
+            anchor.position = new Vector3(20f, 0f, 3f);
+            _rig.SetFraming(3f, Vector3.zero);
+            _rig.PushFocus(anchor, 2f);
+            CinemachineCamera focus = _rig.FocusCamera;
+            Assert.That(focus, Is.Not.Null);
+            Assert.That(focus.Follow, Is.EqualTo(anchor));
+            Assert.That(focus.Priority.Value, Is.EqualTo(CameraRig.FocusPriority));
+            Assert.That(_rig.HasFocus, Is.True);
+            Assert.That(focus.GetComponent<CinemachinePositionComposer>().CameraDistance, Is.EqualTo(16f));
+
+            _rig.PushFocus(anchor, 2f);
+            Assert.That(_rig.GetComponentsInChildren<CinemachineCamera>(), Has.Length.EqualTo(3), "pushing again reuses the focus camera");
+
+            _rig.PopFocus();
+            Assert.That(_rig.HasFocus, Is.False);
+            Assert.That(focus.Priority.Value, Is.EqualTo(-1));
+        }
+
+        [Test]
         public void Composer_HoldsAJump_AndFollowsPlanarMovement()
         {
             _rig.SnapToTarget();

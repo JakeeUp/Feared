@@ -1,4 +1,5 @@
 using System;
+using Brawler.Core;
 using Brawler.Progression;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -119,7 +120,7 @@ namespace Brawler.Presentation
             _open = true;
             _panel.SetActive(true);
             Time.timeScale = 0f;
-            SetGameplayEnabled(false);
+            GameplayLock.Acquire(this, _disableWhileOpen);
             Refresh();
 
             if (EventSystem.current != null && _vitalityButton != null)
@@ -143,7 +144,7 @@ namespace Brawler.Presentation
             }
 
             Time.timeScale = 1f;
-            SetGameplayEnabled(true);
+            GameplayLock.Release(this);
         }
 
         // ============ Helpers ============
@@ -202,17 +203,6 @@ namespace Brawler.Presentation
             if (_strengthButton != null)
             {
                 _strengthButton.interactable = _progression.CanUpgrade(UpgradeType.Strength);
-            }
-        }
-
-        private void SetGameplayEnabled(bool enabled)
-        {
-            foreach (Behaviour behaviour in _disableWhileOpen)
-            {
-                if (behaviour != null)
-                {
-                    behaviour.enabled = enabled;
-                }
             }
         }
     }
