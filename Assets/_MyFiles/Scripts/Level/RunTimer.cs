@@ -224,6 +224,12 @@ namespace Brawler.Level
             _relics = Mathf.Min(_relics + 1, Mathf.Max(_relicTotal, 1));
         }
 
+        /// <summary>Counts a death that didn't go through a respawn (a lost battle rewinds in place).</summary>
+        public void AddDeath()
+        {
+            OnRespawned();
+        }
+
         /// <summary>Reloads the level for a fresh run, skipping the title screen.</summary>
         public static void Restart()
         {

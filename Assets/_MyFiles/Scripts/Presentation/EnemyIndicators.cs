@@ -78,6 +78,21 @@ namespace Brawler.Presentation
             }
         }
 
+        private void OnDisable()
+        {
+            // Switched off (a battle frames everyone on screen): no arrow may linger, and they fade back in afterwards.
+            foreach (Arrow arrow in _arrows.Values)
+            {
+                arrow.Alpha = 0f;
+                if (arrow.Image != null)
+                {
+                    Color c = arrow.Image.color;
+                    c.a = 0f;
+                    arrow.Image.color = c;
+                }
+            }
+        }
+
         private void LateUpdate()
         {
             Camera cam = _camera != null ? _camera : ForegroundOccluder.ViewCamera != null ? ForegroundOccluder.ViewCamera : Camera.main;

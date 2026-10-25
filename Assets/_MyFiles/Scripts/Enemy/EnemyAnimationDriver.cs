@@ -71,6 +71,8 @@ namespace Brawler.Enemy
 
         private int _telegraphedActivation = -1;
         private int _shownFlinch = -1;
+        private BattlePose _pose;
+        private bool _poseRestart;
 
         // ============ Lifecycle ============
 
@@ -86,7 +88,11 @@ namespace Brawler.Enemy
             IState<EnemyContext> state = _enemy.CurrentState;
             bool visible = true;
 
-            if (ReferenceEquals(state, states.Attack))
+            if (_pose != BattlePose.None)
+            {
+                ShowPose();
+            }
+            else if (ReferenceEquals(state, states.Attack))
             {
                 ShowAttack(states.Attack);
             }
@@ -130,7 +136,34 @@ namespace Brawler.Enemy
             }
         }
 
+        // ============ API ============
+
+        /// <summary>
+        /// Overrides the sprite for a battle (the enemy is suspended meanwhile). Setting a pose restarts its clip.
+        /// <see cref="BattlePose.None"/> hands back to the states.
+        /// </summary>
+        public void SetPose(BattlePose pose, int variant = 0)
+        {
+            _pose = pose;
+            _poseRestart = true;
+        }
+
         // ============ Helpers ============
+
+        private void ShowPose()
+        {
+            SpriteClip clip = _pose switch
+            {
+                BattlePose.Attack => Or(_attack, _idle),
+                BattlePose.Hurt => Or(_hurt, _idle),
+                BattlePose.Down => Or(_down, Or(_hurt, _idle)),
+                BattlePose.Run => Or(_run, _idle),
+                _ => _idle,
+            };
+
+            Play(clip, _poseRestart);
+            _poseRestart = false;
+        }
 
         /// <summary>The clip, or the fallback when the art has no such animation.</summary>
         private static SpriteClip Or(SpriteClip clip, SpriteClip fallback)

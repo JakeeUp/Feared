@@ -80,6 +80,9 @@ namespace Brawler.Player
         // ============ State ============
 
         private int _flashedParry;
+        private BattlePose _pose;
+        private int _poseVariant;
+        private bool _poseRestart;
 
         // ============ Lifecycle ============
 
@@ -95,7 +98,11 @@ namespace Brawler.Player
             IState<PlayerContext> state = _player.CurrentState;
 
             SpriteClip clip;
-            if (ReferenceEquals(state, states.Attack))
+            if (_pose != BattlePose.None)
+            {
+                clip = ShowPose();
+            }
+            else if (ReferenceEquals(state, states.Attack))
             {
                 clip = ShowAttack(context, states.Attack);
             }
@@ -131,7 +138,51 @@ namespace Brawler.Player
             }
         }
 
+        // ============ API ============
+
+        /// <summary>
+        /// Overrides the sprite for a battle (the hero is suspended meanwhile); <paramref name="variant"/> picks the
+        /// swing in a string. Setting a pose restarts its clip. <see cref="BattlePose.None"/> hands back to the states.
+        /// </summary>
+        public void SetPose(BattlePose pose, int variant = 0)
+        {
+            _pose = pose;
+            _poseVariant = variant;
+            _poseRestart = true;
+        }
+
         // ============ Helpers ============
+
+        private SpriteClip ShowPose()
+        {
+            SpriteClip clip;
+            switch (_pose)
+            {
+                case BattlePose.Attack:
+                    clip = _attacks.Length > 0 ? _attacks[Mathf.Abs(_poseVariant) % _attacks.Length] : _idle;
+                    break;
+                case BattlePose.Hurt:
+                    clip = _hurt != null ? _hurt : _idle;
+                    break;
+                case BattlePose.Guard when _parry != null:
+                    _animator.ShowFrame(_parry, 1);
+                    _poseRestart = false;
+                    return _parry;
+                case BattlePose.Dodge:
+                    clip = _roll != null ? _roll : _dash;
+                    break;
+                case BattlePose.Run:
+                    clip = _run;
+                    break;
+                default:
+                    clip = _idle;
+                    break;
+            }
+
+            _animator.Play(clip, _poseRestart);
+            _poseRestart = false;
+            return clip;
+        }
 
         private SpriteClip PickClip(PlayerContext context, IState<PlayerContext> state)
         {

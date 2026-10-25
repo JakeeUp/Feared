@@ -1,7 +1,7 @@
 {
     "name": "Brawler.Tests.PlayMode",
     "rootNamespace": "Brawler.Tests",
-    "references": ["Brawler.Core", "Brawler.Combat", "Brawler.Player", "Brawler.Enemy", "Brawler.Level", "Brawler.Presentation", "Unity.InputSystem", "Unity.InputSystem.TestFramework", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Brawler.Core", "Brawler.Combat", "Brawler.Battle", "Brawler.Player", "Brawler.Enemy", "Brawler.Level", "Brawler.Presentation", "Unity.InputSystem", "Unity.InputSystem.TestFramework", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

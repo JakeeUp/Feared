@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Brawler.Combat;
+using Brawler.Core;
 using Brawler.Enemy;
 using Brawler.Level;
 using Brawler.Player;
@@ -133,7 +134,7 @@ namespace Brawler.Editor
 
             // 1. Rings: swing, climb (hold up), and a relic where a fully climbed chain puts you.
             (float a0, float a1) = Stations[0];
-            Title(ctx, "Sign_Start", a0 + 3f, 0f, "PROVING GROUNDS", "F2 FEARED - F3 calm - F4 heal - F5 clear enemies");
+            Title(ctx, "Sign_Start", a0 + 3f, 0f, "PROVING GROUNDS", "F2 FEARED - F3 calm - F4 heal - F5 clear enemies - F6 battle");
             Title(ctx, "Sign_Rings", a0 + 8f, 0f, "Rings: {Grapple} to swing, hold up to climb, {Jump} to let go", string.Empty, toast: true);
             Anchor(ctx, "Ring_Low", a0 + 12f, 4.5f);
             Anchor(ctx, "Ring_High", a0 + 19f, 7f);
@@ -219,7 +220,7 @@ namespace Brawler.Editor
             rect.SetParent(levelUi.transform, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, -24f);
-            rect.sizeDelta = new Vector2(900f, 110f);
+            rect.sizeDelta = new Vector2(900f, 140f);
             var legend = legendGo.AddComponent<Text>();
             legend.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             legend.fontSize = 24;
@@ -227,13 +228,77 @@ namespace Brawler.Editor
             legend.alignment = TextAnchor.UpperCenter;
             legend.raycastTarget = false;
 
+            BattleDirector battle = BuildBattle(ctx, player);
             var keys = ctx.Root.gameObject.AddComponent<ProvingGroundsKeys>();
             EnemySetup.Set(keys, so =>
             {
+                so.FindProperty("_battle").objectReferenceValue = battle;
                 so.FindProperty("_dread").objectReferenceValue = Object.FindAnyObjectByType<Dread>(FindObjectsInactive.Include);
                 so.FindProperty("_playerHealth").objectReferenceValue = player.GetComponent<Health>();
                 so.FindProperty("_legend").objectReferenceValue = legend;
             });
+        }
+
+        /// <summary>The turn-based battle runtime (debug battles from F6 / F9 for now), wired to the hero and the HUD.</summary>
+        private static BattleDirector BuildBattle(Ctx ctx, PlayerController player)
+        {
+            var go = new GameObject("Battle");
+            go.transform.SetParent(ctx.Root, false);
+            var rig = Object.FindAnyObjectByType<CameraRig>();
+            var hud = go.AddComponent<BattleHud>();
+            EnemySetup.Set(hud, so =>
+            {
+                so.FindProperty("_camera").objectReferenceValue = rig != null ? rig.Camera : null;
+                so.FindProperty("_swordIcon").objectReferenceValue = BattleIcon("sword");
+                so.FindProperty("_skullIcon").objectReferenceValue = BattleIcon("skull");
+            });
+
+            var reader = new SerializedObject(player.GetComponent<PlayerInputReader>());
+            var director = go.AddComponent<BattleDirector>();
+            EnemySetup.Set(director, so =>
+            {
+                so.FindProperty("_eventBus").objectReferenceValue = AssetDatabase.LoadAssetAtPath<EventBusAsset>(Root + "/Data/Core/EventBus.asset");
+                so.FindProperty("_player").objectReferenceValue = player;
+                so.FindProperty("_playerHealth").objectReferenceValue = player.GetComponent<Health>();
+                so.FindProperty("_heroSprite").objectReferenceValue = player.GetComponentInChildren<PlayerAnimationDriver>(true);
+                so.FindProperty("_rig").objectReferenceValue = rig;
+                so.FindProperty("_dread").objectReferenceValue = Object.FindAnyObjectByType<Dread>(FindObjectsInactive.Include);
+                so.FindProperty("_hud").objectReferenceValue = hud;
+                so.FindProperty("_pause").objectReferenceValue = Object.FindAnyObjectByType<PauseMenu>(FindObjectsInactive.Include);
+                so.FindProperty("_moveAction").objectReferenceValue = reader.FindProperty("_moveAction").objectReferenceValue;
+                so.FindProperty("_confirmAction").objectReferenceValue = reader.FindProperty("_attackAction").objectReferenceValue;
+                so.FindProperty("_parryAction").objectReferenceValue = reader.FindProperty("_parryAction").objectReferenceValue;
+                so.FindProperty("_dodgeAction").objectReferenceValue = reader.FindProperty("_dashAction").objectReferenceValue;
+                // Abilities and the upgrade menu would act on the field; the off-screen arrows are clutter on a stage
+                // that frames every enemy.
+                EditorUtil.SetArray(so.FindProperty("_disableWhileInBattle"),
+                    player.GetComponent<AbilityCaster>(), Object.FindAnyObjectByType<UpgradeMenu>(FindObjectsInactive.Include),
+                    Object.FindAnyObjectByType<EnemyIndicators>(FindObjectsInactive.Include));
+            });
+            return director;
+        }
+
+        /// <summary>A Kenney board-game icon (CC0, in _ThirdParty), imported as a UI sprite. Null when the pack is missing.</summary>
+        private static Sprite BattleIcon(string name)
+        {
+            string path = $"Assets/_ThirdParty/Kenney_board-game-icons/{name}.png";
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer &&
+                (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled))
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+
+            Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null)
+            {
+                Debug.LogWarning($"[Brawler] Proving Grounds: no battle icon at {path}; the cue shows text only.");
+            }
+
+            return sprite;
         }
     }
 }
