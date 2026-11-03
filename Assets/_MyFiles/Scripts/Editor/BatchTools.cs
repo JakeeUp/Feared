@@ -56,6 +56,45 @@ namespace Brawler.Editor
             Batch(CathedralBuilder.BuildProvingGrounds);
         }
 
+        /// <summary>Headless: rebuilds the Showcase greybox level from the current Cathedral.</summary>
+        public static void BuildShowcase()
+        {
+            Batch(CathedralBuilder.BuildShowcase);
+        }
+
+        /// <summary>
+        /// Headless: a standalone Windows player of the Showcase alone, at Builds/Showcase/Feared.exe, for recording clips
+        /// without editor overhead. Leaves Build Settings untouched.
+        /// </summary>
+        [MenuItem("Brawler/Build Showcase Player (Windows)")]
+        public static void BuildShowcasePlayer()
+        {
+            Batch(() =>
+            {
+                var options = new BuildPlayerOptions
+                {
+                    scenes = new[] { "Assets/_MyFiles/Scenes/Showcase.unity" },
+                    locationPathName = "Builds/Showcase/Feared.exe",
+                    target = BuildTarget.StandaloneWindows64,
+                    options = BuildOptions.None,
+                };
+                UnityEditor.Build.Reporting.BuildReport report = BuildPipeline.BuildPlayer(options);
+                Debug.Log($"[Brawler] Showcase player: {report.summary.result}, {report.summary.totalErrors} errors, " +
+                          $"{report.summary.totalSize / (1024 * 1024)} MB at {options.locationPathName}");
+                if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                {
+                    throw new InvalidOperationException("Showcase player build failed.");
+                }
+            });
+        }
+
+        /// <summary>Opens the Showcase and enters Play Mode (not batch mode), like <see cref="PlayCathedral"/>.</summary>
+        public static void PlayShowcase()
+        {
+            EditorSceneManager.OpenScene("Assets/_MyFiles/Scenes/Showcase.unity");
+            EditorApplication.isPlaying = true;
+        }
+
         /// <summary>Opens the Proving Grounds and enters Play Mode (not batch mode), like <see cref="PlayCathedral"/>.</summary>
         public static void PlayProvingGrounds()
         {

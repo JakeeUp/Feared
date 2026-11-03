@@ -88,6 +88,12 @@ namespace Brawler.Presentation
         /// <summary>Inverts the facing flip, for clips whose art is drawn facing the other way (set by animation drivers).</summary>
         public bool Mirror { get; set; }
 
+        /// <summary>
+        /// Extra roll in degrees about the sprite's own forward axis, around its pivot (the feet): 90 or -90 lays the
+        /// sprite flat on the floor, for bodies whose art has no death or knockdown frames.
+        /// </summary>
+        public float Roll { get; set; }
+
         // ============ Lifecycle ============
 
         private void Awake()
@@ -110,7 +116,8 @@ namespace Brawler.Presentation
                     Quaternion billboard = _matchCameraPitch
                         ? Quaternion.Slerp(yawOnly, cameraRotation, _pitchFollow)
                         : yawOnly;
-                    transform.rotation = Quaternion.AngleAxis(UpdateDepthTurn(forward.normalized), Vector3.up) * billboard;
+                    transform.rotation = Quaternion.AngleAxis(UpdateDepthTurn(forward.normalized), Vector3.up) * billboard
+                                         * Quaternion.AngleAxis(Roll, Vector3.forward);
                 }
                 else
                 {

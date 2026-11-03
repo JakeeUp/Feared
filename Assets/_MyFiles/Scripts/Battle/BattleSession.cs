@@ -32,6 +32,7 @@ namespace Brawler.Battle
         private readonly List<int> _enemyStartHp = new List<int>();
         private readonly List<int> _order = new List<int>();
         private readonly List<int> _preview = new List<int>();
+        private readonly List<EnemyMove> _intents = new List<EnemyMove>();
         private Combatant _hero;
         private int _orderIndex;
         private int _strikeTarget = -1;
@@ -98,6 +99,15 @@ namespace Brawler.Battle
 
         /// <summary>Damage a parry deals back.</summary>
         public int CounterDamage => _rules.ParryCounterDamage;
+
+        /// <summary>
+        /// The blow enemy <paramref name="enemy"/> will throw this round, rolled when the round starts so it can be shown
+        /// ahead of time (Slay the Spire-style intent).
+        /// </summary>
+        public EnemyMove IntentOf(int enemy)
+        {
+            return enemy >= 0 && enemy < _intents.Count ? _intents[enemy] : EnemyMove.Sword;
+        }
 
         // ============ Setup ============
 
@@ -263,7 +273,7 @@ namespace Brawler.Battle
 
             _pendingAttacker = Actor;
             Combatant attacker = _enemies[_pendingAttacker];
-            action = new EnemyAction(_pendingAttacker, _brain.Choose(attacker.Spec), attacker.Spec.AttackDamage);
+            action = new EnemyAction(_pendingAttacker, IntentOf(_pendingAttacker), attacker.Spec.AttackDamage);
             return true;
         }
 
@@ -340,6 +350,12 @@ namespace Brawler.Battle
             Round++;
             BuildOrder(_order, _ambushRound, Round == 1 && Opener == BattleOpener.Advantage);
             _ambushRound = false;
+            _intents.Clear();
+            foreach (Combatant enemy in _enemies)
+            {
+                _intents.Add(_brain.Choose(enemy.Spec));
+            }
+
             _orderIndex = 0;
             BeginTurn();
         }

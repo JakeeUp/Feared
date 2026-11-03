@@ -55,6 +55,28 @@ namespace Brawler.Editor
 
         // ============ Build ============
 
+        /// <summary>3D pots at <paramref name="positions"/> under a new root, for levels built outside the asset-pack pass.</summary>
+        internal static void BuildPotsAt(string rootName, Vector3[] positions)
+        {
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            if (!Pots3DAvailable() || player == null)
+            {
+                return;
+            }
+
+            var wallet = player.GetComponent<ScoreWallet>();
+            var vfx = Object.FindAnyObjectByType<VfxPlayer>();
+            SpriteClip puff = AssetDatabase.LoadAssetAtPath<SpriteClip>($"{VfxClipDir}/Clip_Vfx_Puff.asset");
+            int hurtboxLayer = player.GetComponentInChildren<Hurtbox>(true)?.gameObject.layer ?? 0;
+            GameObject root = EditorUtil.CreateRoot(rootName);
+            for (int i = 0; i < positions.Length; i++)
+            {
+                int shape = i % PotShapes.Length;
+                BuildPot3D(root.transform, i, positions[i], i % PotColours.Length, shape, PotShapes[shape].Hits,
+                           hurtboxLayer, wallet, vfx, puff);
+            }
+        }
+
         private static void BuildPots(PlayerController player, VfxPlayer vfx, Transform cameraTransform, StringBuilder log)
         {
             bool models = Pots3DAvailable();

@@ -22,6 +22,12 @@ namespace Brawler.Enemy
         /// <summary>Linger progress after which the dead body starts blinking.</summary>
         private const float DeathBlinkStart = 0.5f;
 
+        /// <summary>How fast a body with no death art tips over onto the floor (a quarter turn in about 0.2 s).</summary>
+        private const float FallDegreesPerSecond = 450f;
+
+        /// <summary>Seconds a beaten enemy stays on the battle stage (death, then blinking) before it vanishes.</summary>
+        private const float BattleVanishSeconds = 1.2f;
+
         // ============ Serialized Fields ============
 
         [Header("References")]
@@ -73,6 +79,9 @@ namespace Brawler.Enemy
         private int _shownFlinch = -1;
         private BattlePose _pose;
         private bool _poseRestart;
+        private float _roll;
+        private float _poseStart;
+        private bool _vanished; // beaten on a battle stage and blinked out: its field death that follows stays unseen
 
         // ============ Lifecycle ============
 
@@ -87,10 +96,15 @@ namespace Brawler.Enemy
             EnemyStates states = context.States;
             IState<EnemyContext> state = _enemy.CurrentState;
             bool visible = true;
+            float roll = 0f;
+            if (_pose == BattlePose.None && !ReferenceEquals(state, states.Dead))
+            {
+                _vanished = false; // respawned from the pool
+            }
 
             if (_pose != BattlePose.None)
             {
-                ShowPose();
+                ShowPose(ref visible, ref roll);
             }
             else if (ReferenceEquals(state, states.Attack))
             {
@@ -102,9 +116,19 @@ namespace Brawler.Enemy
             }
             else if (ReferenceEquals(state, states.Dead))
             {
-                Play(_death != null ? _death : states.Dead.HasLanded ? Or(_down, _hurt) : Or(_tumble, _hurt));
+                if (_death != null || _down != null)
+                {
+                    Play(_death != null ? _death : states.Dead.HasLanded ? _down : Or(_tumble, _hurt));
+                }
+                else
+                {
+                    // No death or knockdown art: hold one frame and tip the body over backwards onto the floor.
+                    _animator.ShowFrame(Or(_hurt, _idle), 0);
+                    roll = Mathf.MoveTowards(_roll, context.FacingSign < 0 ? -90f : 90f, FallDegreesPerSecond * Time.deltaTime);
+                }
+
                 float linger = states.Dead.LingerProgress;
-                visible = linger < DeathBlinkStart || Mathf.Repeat(Time.time * DeathBlinkRate, 2f) < 1f;
+                visible = !_vanished && (linger < DeathBlinkStart || Mathf.Repeat(Time.time * DeathBlinkRate, 2f) < 1f);
             }
             else if (ReferenceEquals(state, states.Air))
             {
@@ -130,6 +154,12 @@ namespace Brawler.Enemy
                 Play(_idle);
             }
 
+            _roll = roll;
+            if (_billboard != null)
+            {
+                _billboard.Roll = roll;
+            }
+
             if (_animator.Renderer != null && _animator.Renderer.enabled != visible)
             {
                 _animator.Renderer.enabled = visible;
@@ -144,19 +174,58 @@ namespace Brawler.Enemy
         /// </summary>
         public void SetPose(BattlePose pose, int variant = 0)
         {
+            // Down plays once: setting it again (every beaten enemy at the victory) mustn't bring a body back.
+            if (pose == BattlePose.Down && _pose == BattlePose.Down)
+            {
+                return;
+            }
+
+            if (pose != BattlePose.None)
+            {
+                _vanished = false; // back on stage (a rewind): seen again
+            }
+
             _pose = pose;
             _poseRestart = true;
         }
 
         // ============ Helpers ============
 
-        private void ShowPose()
+        /// <summary>
+        /// The battle pose. Down means beaten: the death clip (or the down clip, or a tip-over when the art has neither),
+        /// then the same blink-out as a field death, gone after <see cref="BattleVanishSeconds"/>.
+        /// </summary>
+        private void ShowPose(ref bool visible, ref float roll)
         {
+            if (_poseRestart)
+            {
+                _poseStart = Time.time;
+            }
+
+            if (_pose == BattlePose.Down)
+            {
+                float age = Time.time - _poseStart;
+                if (_death != null || _down != null)
+                {
+                    Play(Or(_death, _down), _poseRestart);
+                }
+                else
+                {
+                    _animator.ShowFrame(Or(_hurt, _idle), 0);
+                    roll = Mathf.MoveTowards(_roll, _enemy.Context.FacingSign < 0 ? -90f : 90f, FallDegreesPerSecond * Time.deltaTime);
+                }
+
+                float blink = age / BattleVanishSeconds;
+                _vanished |= blink >= 1f;
+                visible = !_vanished && (blink < DeathBlinkStart || Mathf.Repeat(Time.time * DeathBlinkRate, 2f) < 1f);
+                _poseRestart = false;
+                return;
+            }
+
             SpriteClip clip = _pose switch
             {
                 BattlePose.Attack => Or(_attack, _idle),
                 BattlePose.Hurt => Or(_hurt, _idle),
-                BattlePose.Down => Or(_down, Or(_hurt, _idle)),
                 BattlePose.Run => Or(_run, _idle),
                 _ => _idle,
             };

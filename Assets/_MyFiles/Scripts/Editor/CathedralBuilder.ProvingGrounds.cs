@@ -269,13 +269,24 @@ namespace Brawler.Editor
                 so.FindProperty("_confirmAction").objectReferenceValue = reader.FindProperty("_attackAction").objectReferenceValue;
                 so.FindProperty("_parryAction").objectReferenceValue = reader.FindProperty("_parryAction").objectReferenceValue;
                 so.FindProperty("_dodgeAction").objectReferenceValue = reader.FindProperty("_dashAction").objectReferenceValue;
+                so.FindProperty("_beatSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/SFX/battle_tick.wav");
                 // Abilities and the upgrade menu would act on the field; the off-screen arrows are clutter on a stage
                 // that frames every enemy.
                 EditorUtil.SetArray(so.FindProperty("_disableWhileInBattle"),
                     player.GetComponent<AbilityCaster>(), Object.FindAnyObjectByType<UpgradeMenu>(FindObjectsInactive.Include),
-                    Object.FindAnyObjectByType<EnemyIndicators>(FindObjectsInactive.Include));
+                    Object.FindAnyObjectByType<EnemyIndicators>(FindObjectsInactive.Include), AbilityBarCanvas());
             });
             return director;
+        }
+
+        /// <summary>
+        /// A nested canvas on the field ability bar, so the battle can hide just the bar: it sits where the battle's
+        /// command list goes. Null when the HUD has no ability bar.
+        /// </summary>
+        private static Canvas AbilityBarCanvas()
+        {
+            var bar = Object.FindAnyObjectByType<AbilityBar>(FindObjectsInactive.Include);
+            return bar != null ? EditorUtil.GetOrAdd<Canvas>(bar.gameObject) : null;
         }
 
         /// <summary>A Kenney board-game icon (CC0, in _ThirdParty), imported as a UI sprite. Null when the pack is missing.</summary>

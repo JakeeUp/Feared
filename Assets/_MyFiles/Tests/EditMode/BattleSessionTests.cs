@@ -281,6 +281,21 @@ namespace Brawler.Tests
             Assert.That(Moves(11), Has.Some.EqualTo(EnemyMove.Skull).And.Some.EqualTo(EnemyMove.Sword));
         }
 
+        [Test]
+        public void Intent_IsTheBlowThatComes()
+        {
+            var session = new BattleSession(Rules, 11);
+            session.Begin(new Combatant(new CombatantSpec("Hero", 10000, 0)), new[] { Foe(500, 1, 0.5f) }, BattleOpener.Neutral);
+            for (int turn = 0; turn < 12; turn++)
+            {
+                EnemyMove shown = session.IntentOf(0);
+                session.Pass();
+                session.TryNextEnemyAction(out EnemyAction blow);
+                Assert.That(blow.Move, Is.EqualTo(shown), $"turn {turn}");
+                session.ResolveEnemyAction(blow, DefenseResult.Dodged);
+            }
+        }
+
         private static List<EnemyMove> Moves(int seed)
         {
             var session = new BattleSession(Rules, seed);

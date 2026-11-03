@@ -97,6 +97,22 @@ namespace Brawler.Level
         [SerializeField, Range(0, 30)] private int _hitStopFrames = 4;
         [SerializeField, Range(0, 30)] private int _perfectHitStopFrames = 8;
 
+        [Header("Feel")]
+        [Tooltip("Ticks when a timing window opens: the moment the ring turns gold.")]
+        [SerializeField] private AudioClip _beatSound;
+
+        [Tooltip("The battle's first enemy blow winds up this much slower, so the timing can be learned.")]
+        [SerializeField, Min(1f)] private float _firstBlowSlowdown = 1.6f;
+
+        [Tooltip("Camera zoom punch on a strike hit, a Perfect one, and the finisher or a parry (fraction of the view).")]
+        [SerializeField, Range(0f, 0.3f)] private float _hitPunch = 0.04f;
+
+        [SerializeField, Range(0f, 0.3f)] private float _perfectPunch = 0.07f;
+        [SerializeField, Range(0f, 0.3f)] private float _bigPunch = 0.12f;
+
+        [Tooltip("How far the camera leans from the stage centre toward the fight during a strike (0 = stays put).")]
+        [SerializeField, Range(0f, 1f)] private float _strikeLean = 0.6f;
+
         // ============ Constants ============
 
         private const float StepSeconds = 0.22f;
@@ -112,6 +128,7 @@ namespace Brawler.Level
         private readonly List<EnemyController> _enemies = new List<EnemyController>();
         private readonly List<EnemyAnimationDriver> _enemySprites = new List<EnemyAnimationDriver>();
         private readonly List<string> _names = new List<string>();
+        private readonly List<Vector3> _points = new List<Vector3>();
         private readonly List<Vector3> _enemyHomes = new List<Vector3>();
         private readonly List<EnemyController> _frozen = new List<EnemyController>();
         private readonly List<Sprite> _portraits = new List<Sprite>();
@@ -119,6 +136,12 @@ namespace Brawler.Level
         private readonly List<Sprite> _barSprites = new List<Sprite>();
         private readonly List<string> _barNames = new List<string>();
         private readonly List<bool> _barHeroes = new List<bool>();
+        private readonly List<bool> _barTargeted = new List<bool>();
+        private readonly List<EnemyMove?> _intents = new List<EnemyMove?>();
+        private readonly List<Vector3> _intentPoints = new List<Vector3>();
+        private AudioSource _audio;
+        private Vector3 _stageCenter;
+        private int _blows;
         private Sprite _heroPortrait;
         private int _shownRound = -1;
         private int _shownTurn = -1;
@@ -298,6 +321,8 @@ namespace Brawler.Level
             }
 
             _stage.position = center;
+            _stageCenter = center;
+            _blows = 0;
             if (_rig != null)
             {
                 _rig.PushFocus(_stage, _cameraPullBack);
@@ -319,6 +344,7 @@ namespace Brawler.Level
         private IEnumerator HeroTurn()
         {
             _target = NextLivingTarget(_target, 0);
+            RefreshTurnOrder();
             _hud.SetHint(ControlHints.Format("{Move} choose     {Attack} confirm"));
             _lastMoveX = _lastMoveY = 0f;
             while (_session.Phase == BattlePhase.HeroTurn && !_forceWin)
@@ -338,6 +364,7 @@ namespace Brawler.Level
                 if (Edge(move.x, ref _lastMoveX, out int dx))
                 {
                     _target = NextLivingTarget(_target, dx);
+                    RefreshTurnOrder();
                 }
 
                 _hud.SetCommands(Commands, _command);
@@ -367,9 +394,10 @@ namespace Brawler.Level
             EnemyController enemy = _enemies[target];
             Vector3 front = _enemyHomes[target] + Vector3.left * StrikeReach;
             SetHeroPose(BattlePose.Run);
+            Lean(Vector3.Lerp(front, _enemyHomes[target], 0.5f));
             yield return Step(_heroHome, front);
             SetHeroPose(BattlePose.Idle);
-            _hud.SetHint(ControlHints.Format("{Attack} on the beat"));
+            _hud.SetHint(ControlHints.Format("{Attack} when the ring turns gold"));
 
             float beat = Time.time + _firstBeat;
             float lead = _firstBeat;
@@ -377,9 +405,12 @@ namespace Brawler.Level
             {
                 int hit = _session.StrikeHitIndex;
                 float pressTime = float.NaN;
+                bool ticked = false;
                 while (Time.time < beat + _rules.GoodWindow)
                 {
-                    _hud.ShowRing(enemy.ChainPoint, Mathf.Clamp01((beat - Time.time) / lead), Color.white);
+                    bool now = Mathf.Abs(beat - Time.time) <= _rules.PerfectWindow;
+                    ticked |= now && Tick(ticked);
+                    _hud.ShowRing(enemy.ChainPoint, Mathf.Clamp01((beat - Time.time) / lead), now ? Gold : Color.white);
                     if (!Paused() && Pressed(_confirmAction))
                     {
                         pressTime = Time.time;
@@ -400,9 +431,11 @@ namespace Brawler.Level
                 int stop = grade == TimingGrade.Perfect ? _perfectHitStopFrames : _hitStopFrames;
                 Publish(new HitEvent(info, enemy.transform, stop, last ? 0.35f : 0.15f, last ? StyleVerb.Finisher : StyleVerb.Strike));
                 Publish(new TimingEvent(TimingAction.Strike, grade, enemy.ChainPoint));
+                Punch(last ? _bigPunch : grade == TimingGrade.Perfect ? _perfectPunch : _hitPunch);
                 _hud.Pop(enemy.ChainPoint + Vector3.up * 0.6f, GradeWord(grade), grade == TimingGrade.Perfect ? Gold : Color.white);
                 SetEnemyPose(target, _session.Enemies[target].IsDead ? BattlePose.Down : BattlePose.Hurt);
                 SyncEnemyHealth(target);
+                ShowHealthBar(target, !_session.Enemies[target].IsDead);
                 RefreshHud();
 
                 lead = _nextBeat;
@@ -419,6 +452,7 @@ namespace Brawler.Level
 
             yield return Wait(0.2f);
             SetHeroPose(BattlePose.Run);
+            Lean(_stageCenter);
             yield return Step(front, _heroHome);
             SetHeroPose(BattlePose.Idle);
             if (!_session.Enemies[target].IsDead)
@@ -456,17 +490,20 @@ namespace Brawler.Level
             _barSprites.Clear();
             _barNames.Clear();
             _barHeroes.Clear();
+            _barTargeted.Clear();
+            bool aiming = _session.Phase == BattlePhase.HeroTurn;
             foreach (int slot in _upcoming)
             {
                 bool hero = slot == BattleSession.HeroSlot;
+                _barTargeted.Add(aiming && slot == _target);
                 _barSprites.Add(hero ? _heroPortrait : _portraits[slot]);
                 _barNames.Add(hero ? "HERO" : _names[slot]);
                 _barHeroes.Add(hero);
             }
 
             int actor = _session.Actor;
-            string whose = actor == BattleSession.HeroSlot ? "YOUR TURN" : _names[actor] + "'S TURN";
-            _hud.SetTurnOrder(_barSprites, _barNames, _barHeroes, $"ROUND {_session.Round}  -  {whose}");
+            string whose = actor == BattleSession.HeroSlot ? "YOUR TURN" : "ENEMY TURN";
+            _hud.SetTurnOrder(_barSprites, _barNames, _barHeroes, $"ROUND {_session.Round}  -  {whose}", _barTargeted);
         }
 
         private IEnumerator EnemyBlow(EnemyAction action)
@@ -479,19 +516,29 @@ namespace Brawler.Level
             Vector3 heroPoint = _heroHome + Vector3.up * 0.9f;
 
             SetEnemyPose(index, BattlePose.Run);
+            Lean(Vector3.Lerp(front, _heroHome, 0.5f));
             yield return Step(home, front, enemy);
             SetEnemyPose(index, BattlePose.Idle);
-            _hud.SetHint(ControlHints.Format(skull ? "{Dash} dodge - it can't be parried" : "{Parry} parry     {Dash} dodge"));
+            _hud.SetHint(ControlHints.Format(skull
+                ? "Skull: can't be parried - {Dash} dodge when the ring turns gold"
+                : "When the ring turns gold: {Parry} parry, or {Dash} dodge (a little earlier works too)"));
 
-            // Wind-up: the cue over the attacker and a ring closing on the hero; the first defensive press counts.
-            float impact = Time.time + _windup;
+            // Wind-up: the cue over the attacker and a ring closing on the hero; the first defensive press counts. The
+            // ring turns gold (and ticks) when the window for the best answer opens: parry for a sword, dodge for a skull.
+            // The battle's first blow comes slower, so the rhythm can be learned.
+            float windup = _windup * (_blows++ == 0 ? _firstBlowSlowdown : 1f);
+            float window = skull ? _rules.DodgeWindow : _rules.ParryWindow;
+            float impact = Time.time + windup;
+            bool ticked = false;
             bool swung = false;
             DefenseMove move = DefenseMove.None;
             float pressTime = float.NaN;
             while (Time.time < impact)
             {
                 _hud.ShowCue(enemy.ChainPoint + Vector3.up * 0.9f, skull, skull ? "DODGE ONLY" : "PARRY / DODGE", skull ? SkullCue : SwordCue);
-                _hud.ShowRing(heroPoint, Mathf.Clamp01((impact - Time.time) / _windup), skull ? SkullCue : SwordCue);
+                bool open = impact - Time.time <= window;
+                ticked |= open && Tick(ticked);
+                _hud.ShowRing(heroPoint, Mathf.Clamp01((impact - Time.time) / windup), open ? Gold : skull ? SkullCue : SwordCue);
                 if (!swung && impact - Time.time <= 0.25f)
                 {
                     swung = true;
@@ -509,6 +556,13 @@ namespace Brawler.Level
                     {
                         move = DefenseMove.Dodge;
                         pressTime = Time.time;
+                    }
+
+                    // Only the first press counts, so say at once when it came too soon.
+                    float early = move == DefenseMove.Parry ? _rules.ParryWindow : _rules.DodgeWindow;
+                    if (move != DefenseMove.None && impact - pressTime > early)
+                    {
+                        _hud.Pop(heroPoint + Vector3.up * 0.8f, "TOO EARLY", Color.white);
                     }
                 }
 
@@ -529,7 +583,8 @@ namespace Brawler.Level
                     Publish(new ParryEvent(point, _player.transform, enemy.transform, _perfectHitStopFrames, 0.25f));
                     var counter = new DamageInfo(_session.CounterDamage, Vector3.zero, 0, enemy.ChainPoint, null);
                     Publish(new HitEvent(counter, enemy.transform, 0, 0f, StyleVerb.Parry));
-                    _hud.Pop(point + Vector3.up * 0.5f, "PARRY!", Gold);
+                    _hud.Pop(point + Vector3.up * 0.5f, "PERFECT PARRY!", Gold);
+                    Punch(_bigPunch);
                     SyncEnemyHealth(index);
                     break;
                 case DefenseResult.Dodged:
@@ -540,6 +595,7 @@ namespace Brawler.Level
                     SetHeroPose(BattlePose.Hurt);
                     var hitInfo = new DamageInfo(taken, Vector3.left * 2f, 0, point, enemy.transform);
                     Publish(new HitEvent(hitInfo, _player.transform, _hitStopFrames + 2, 0.3f));
+                    Punch(_hitPunch);
                     SyncHeroHealth();
                     break;
             }
@@ -550,6 +606,8 @@ namespace Brawler.Level
             yield return Wait(0.45f);
 
             bool down = _session.Enemies[index].IsDead;
+            ShowHealthBar(index, !down);
+            Lean(_stageCenter);
             SetEnemyPose(index, down ? BattlePose.Down : BattlePose.Run);
             if (!down)
             {
@@ -582,6 +640,7 @@ namespace Brawler.Level
             for (int i = 0; i < _enemies.Count; i++)
             {
                 SyncEnemyHealth(i);
+                ShowHealthBar(i, true);
             }
 
             SetHeroPose(BattlePose.Idle);
@@ -608,6 +667,7 @@ namespace Brawler.Level
                 }
 
                 SetEnemyPose(i, BattlePose.None);
+                ShowHealthBar(i, true);
                 enemy.Resume();
                 if (outcome == BattleOutcome.Won && _session != null && _session.Enemies[i].IsDead)
                 {
@@ -724,7 +784,62 @@ namespace Brawler.Level
         private void RefreshHud()
         {
             _hud.SetIcons(_session.Phase == BattlePhase.HeroTurn ? _session.Icons.Full : 0, _session.Phase == BattlePhase.HeroTurn ? _session.Icons.Blinking : 0);
-            _hud.SetStatus(_session, _names, _session.Phase == BattlePhase.HeroTurn ? _target : -1);
+            _points.Clear();
+            foreach (EnemyController enemy in _enemies)
+            {
+                _points.Add(enemy.ChainPoint + Vector3.up * 0.9f);
+            }
+
+            _hud.SetStatus(_session, _points, _session.Phase == BattlePhase.HeroTurn ? _target : -1);
+
+            // Intents show while you plan: what each enemy will throw on its turn this round, beside its head.
+            _intents.Clear();
+            _intentPoints.Clear();
+            bool planning = _session.Phase == BattlePhase.HeroTurn && !_session.IsStriking;
+            for (int i = 0; i < _enemies.Count; i++)
+            {
+                _intents.Add(planning && !_session.Enemies[i].IsDead ? _session.IntentOf(i) : (EnemyMove?)null);
+                _intentPoints.Add(_enemies[i].ChainPoint + Vector3.up * 0.9f + Vector3.right * 0.6f);
+            }
+
+            _hud.SetIntents(_intentPoints, _intents);
+        }
+
+        /// <summary>Plays the beat tick unless <paramref name="already"/> played it. Always true, to latch the caller's flag.</summary>
+        private bool Tick(bool already)
+        {
+            if (!already && _beatSound != null)
+            {
+                if (_audio == null)
+                {
+                    _audio = gameObject.AddComponent<AudioSource>();
+                    _audio.playOnAwake = false;
+                    _audio.spatialBlend = 0f;
+                }
+
+                _audio.PlayOneShot(_beatSound);
+            }
+
+            return true;
+        }
+
+        private void Punch(float amount)
+        {
+            if (_rig != null && amount > 0f)
+            {
+                _rig.Punch(amount, 0.35f);
+            }
+        }
+
+        /// <summary>Moves the camera's anchor part way toward <paramref name="point"/>; the camera's damping eases it over.</summary>
+        private void Lean(Vector3 point)
+        {
+            if (_stage != null)
+            {
+                Vector3 to = Vector3.Lerp(_stageCenter, point, _strikeLean);
+                to.y = _stageCenter.y;
+                _stage.position = to;
+            }
         }
 
         private CombatantSpec SpecFor(EnemyController enemy)
@@ -797,6 +912,18 @@ namespace Brawler.Level
             if (_heroSprite != null)
             {
                 _heroSprite.SetPose(pose, variant);
+            }
+        }
+
+        /// <summary>A beaten enemy's health bar goes with it (it sits at 1 HP until the battle's real deaths).</summary>
+        private void ShowHealthBar(int index, bool shown)
+        {
+            if (index < _enemies.Count && _enemies[index] != null)
+            {
+                foreach (WorldHealthBar bar in _enemies[index].GetComponentsInChildren<WorldHealthBar>(true))
+                {
+                    bar.gameObject.SetActive(shown);
+                }
             }
         }
 

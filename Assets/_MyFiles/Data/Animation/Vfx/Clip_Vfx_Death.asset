@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Clip_Vfx_Death
   m_EditorClassIdentifier: Brawler.Presentation::Brawler.Presentation.SpriteClip
   _frames:
-  - {fileID: 21300000, guid: da8d00eacc0c005489fe54a989adf816, type: 3}
   - {fileID: 21300000, guid: 4887decad13978345b9a1c42d0eb9a40, type: 3}
   - {fileID: 21300000, guid: 01feb234f2b6ff74f8fe5cacf0606099, type: 3}
   - {fileID: 21300000, guid: 4787fcb3783e3654bb9e831c6e45a57c, type: 3}

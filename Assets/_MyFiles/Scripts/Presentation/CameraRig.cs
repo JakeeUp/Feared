@@ -18,6 +18,10 @@ namespace Brawler.Presentation
 
         private CinemachineCamera _framingCamera;
         private CinemachineCamera _focusCamera;
+        private float _focusFieldOfView;
+        private float _punch;
+        private float _punchSeconds;
+        private float _punchStart;
 
         /// <summary>Priority of the <see cref="PushFocus"/> camera: above zone and framing cameras.</summary>
         public const int FocusPriority = 20;
@@ -131,6 +135,8 @@ namespace Brawler.Presentation
             }
 
             ConfigureCamera(_focusCamera, extraDistance, extraOffset);
+            _focusFieldOfView = _focusCamera.Lens.FieldOfView;
+            _punch = 0f;
             _focusCamera.Follow = anchor;
             _focusCamera.PreviousStateIsValid = false;
             CenterCamera(_focusCamera);
@@ -148,6 +154,47 @@ namespace Brawler.Presentation
 
             _focusCamera.Priority = -1;
             _focusCamera.Prioritize();
+        }
+
+        /// <summary>
+        /// A quick zoom on the <see cref="PushFocus"/> camera that eases back out: the field of view narrows by
+        /// <paramref name="amount"/> (0.08 = 8%) at once and recovers over <paramref name="seconds"/> of real time, so it
+        /// carries through hitstop. A stronger punch replaces a weaker one under way.
+        /// </summary>
+        public void Punch(float amount, float seconds)
+        {
+            if (!HasFocus || amount < CurrentPunch())
+            {
+                return;
+            }
+
+            _punch = amount;
+            _punchSeconds = Mathf.Max(0.01f, seconds);
+            _punchStart = Time.unscaledTime;
+        }
+
+        private void LateUpdate()
+        {
+            if (_focusCamera == null || _punch <= 0f)
+            {
+                return;
+            }
+
+            float current = CurrentPunch();
+            if (current <= 0f)
+            {
+                _punch = 0f;
+            }
+
+            LensSettings lens = _focusCamera.Lens;
+            lens.FieldOfView = _focusFieldOfView * (1f - current);
+            _focusCamera.Lens = lens;
+        }
+
+        private float CurrentPunch()
+        {
+            float t = (Time.unscaledTime - _punchStart) / Mathf.Max(0.01f, _punchSeconds);
+            return t >= 1f ? 0f : _punch * (1f - t) * (1f - t);
         }
 
         /// <summary>True while a <see cref="PushFocus"/> camera is live.</summary>

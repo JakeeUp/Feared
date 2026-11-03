@@ -190,6 +190,9 @@ namespace Brawler.Editor
                 return null;
             }
 
+            // Frame 1 is the pack's own robed enemy starting to dissolve: over our enemies it reads as a stray little
+            // wizard, so the burst starts at the white flash (frame 2).
+            paths = paths.Skip(paths.Length > 1 ? 1 : 0).ToArray();
             LoadPixels(paths[0], out int w, out _);
             Sprite[] frames = paths.Select(p => ImportSprite(p, w / DeathWidth, new Vector2(0.5f, 0.5f))).ToArray();
             return SaveVfxClip("Death", frames, 18f);
