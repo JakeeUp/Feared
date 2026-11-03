@@ -54,11 +54,16 @@ namespace Brawler.Player
                 return;
             }
 
-            // Grab a wall only when falling and actively pushing into it, like most wall-slide platformers.
+            // Grab a wall when falling and pushing into it, or (auto grab) any wall touched unless pushing away from it.
             // The wall just kicked off is off limits until landing or grabbing the opposite wall (no single-wall climb).
-            if (context.VerticalVelocity <= 0f && context.CanUseWall(inputSide) && context.IsTouchingWall(inputSide))
+            int grabSide = IsUsableWall(context, inputSide) ? inputSide
+                : !movement.AutoWallGrab ? 0
+                : inputSide <= 0 && IsUsableWall(context, -1) ? -1
+                : inputSide >= 0 && IsUsableWall(context, 1) ? 1
+                : 0;
+            if (context.VerticalVelocity <= 0f && grabSide != 0)
             {
-                context.WallSide = inputSide;
+                context.WallSide = grabSide;
                 context.Machine.ChangeState(context.States.WallSlide);
                 return;
             }

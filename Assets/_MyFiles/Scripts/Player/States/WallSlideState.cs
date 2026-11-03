@@ -67,7 +67,10 @@ namespace Brawler.Player
             }
 
             float inputX = context.HasMoveInput() ? context.Input.Move.x : 0f;
-            bool holding = inputX * context.WallSide > HoldThreshold;
+            // With auto grab the hero stays on until pushed away; otherwise only while holding toward the wall.
+            bool holding = context.Movement.AutoWallGrab
+                ? inputX * context.WallSide >= -HoldThreshold
+                : inputX * context.WallSide > HoldThreshold;
             if (!holding || !context.IsTouchingWall(context.WallSide))
             {
                 context.Machine.ChangeState(context.States.Air);

@@ -102,6 +102,10 @@ namespace Brawler.Player
         [Tooltip("Extra reach (units) beyond the capsule edge when probing for a wall.")]
         [SerializeField, Min(0f)] private float _wallCheckDistance = 0.12f;
 
+        [Tooltip("Grab any wall touched while falling, without holding toward it; stay on until pushing away. Wall jumping " +
+                 "between two walls is then just Jump, Jump, Jump.")]
+        [SerializeField] private bool _autoWallGrab = true;
+
         [Tooltip("Frames the player hangs still on first touching a wall (the grab), before sliding.")]
         [SerializeField, Min(0)] private int _wallGrabFrames = 12;
 
@@ -352,6 +356,9 @@ namespace Brawler.Player
 
         /// <summary>Wall probe reach beyond the capsule (units).</summary>
         public float WallCheckDistance => _wallCheckDistance;
+
+        /// <summary>Walls are grabbed on touch and held until pushing away, with no need to hold toward them.</summary>
+        public bool AutoWallGrab => _autoWallGrab;
 
         /// <summary>Hang frames before sliding.</summary>
         public int WallGrabFrames => _wallGrabFrames;
